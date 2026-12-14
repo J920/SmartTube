@@ -1471,6 +1471,11 @@ public class BrowseSupportFragment extends BaseSupportFragment {
             // MOD: collapsed headers become a narrow icon rail
             lp.setMarginStart(0);
             lp.width = onScreen ? mHeadersFullWidth : mHeadersRailWidth;
+            // The list follows the rail width: lay the items out again at the new width
+            final View headersList = mHeadersSupportFragment.getVerticalGridView();
+            if (headersList != null) {
+                headersList.post(headersList::requestLayout);
+            }
         } else {
             lp.setMarginStart(onScreen ? 0 : -mContainerListMarginStart);
         }

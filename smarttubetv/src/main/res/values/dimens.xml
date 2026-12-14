@@ -101,20 +101,20 @@
 
     <!-- MOD: YouTube TV like navigation rail (see leanback BrowseSupportFragment) -->
     <!-- Width of the collapsed rail: header padding start + item padding + icon + item padding -->
-    <dimen name="lb_browse_headers_rail_width">92dp</dimen>
+    <dimen name="lb_browse_headers_rail_width">78dp</dimen>
     <dimen name="lb_browse_headers_rail_scrim_width">0dp</dimen>
     <!-- Rail items are highlighted with a pill, not zoomed. Origin: 1.2 -->
     <item format="float" name="lb_browse_header_select_scale" type="dimen">1.0</item>
-    <dimen name="rail_padding_start">20dp</dimen>
+    <dimen name="rail_padding_start">15dp</dimen>
     <dimen name="rail_padding_top">24dp</dimen>
     <!-- Icons of the other sections in the collapsed rail -->
-    <item name="rail_item_unselect_alpha" type="fraction">55%</item>
+    <item name="rail_item_unselect_alpha" type="fraction">85%</item>
     <!-- Shelf titles stay readable (YouTube TV like). Origin: 50% -->
     <item name="lb_browse_header_unselect_alpha" type="fraction">90%</item>
     <dimen name="rail_item_padding_horizontal">14dp</dimen>
     <dimen name="rail_item_padding_end">16dp</dimen>
     <dimen name="rail_item_padding_vertical">8dp</dimen>
-    <dimen name="rail_item_icon_size">24dp</dimen>
+    <dimen name="rail_item_icon_size">20dp</dimen>
     <dimen name="rail_item_label_margin">16dp</dimen>
     <dimen name="rail_item_text_size">17sp</dimen>
     <dimen name="rail_item_corner_radius">12dp</dimen>
