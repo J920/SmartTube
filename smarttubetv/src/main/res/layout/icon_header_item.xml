@@ -41,6 +41,7 @@
             android:layout_width="@dimen/rail_item_icon_size"
             android:layout_height="@dimen/rail_item_icon_size"
             android:duplicateParentState="true"
+            android:layout_marginEnd="@dimen/rail_item_label_margin"
             android:scaleType="fitCenter"
             android:contentDescription="@string/header_icon" />
 
@@ -49,7 +50,6 @@
             android:tag="rail_label"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/rail_item_label_margin"
             android:duplicateParentState="true"
 
             android:singleLine="true"

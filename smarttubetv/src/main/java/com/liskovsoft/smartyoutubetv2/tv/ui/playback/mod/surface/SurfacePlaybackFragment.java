@@ -41,7 +41,7 @@ public class SurfacePlaybackFragment extends PlaybackSupportFragment {
     private int mNormalZoom = 100;
     private float mFitProgress;
     private android.animation.ValueAnimator mFitAnimator;
-    private static final long FIT_ANIMATION_MS = 250;
+    private static final long FIT_ANIMATION_MS = 0; // see animateFit()
 
     @Override
     public View onCreateView(
@@ -276,6 +276,16 @@ public class SurfacePlaybackFragment extends PlaybackSupportFragment {
         if (mFitAnimator != null) {
             mFitAnimator.removeAllListeners();
             mFitAnimator.cancel();
+            mFitAnimator = null;
+        }
+        if (FIT_ANIMATION_MS <= 0) {
+            // Resizing the video surface every frame is too heavy for TV hardware: switch at once
+            mFitProgress = target;
+            applyFitState();
+            if (onEnd != null) {
+                onEnd.run();
+            }
+            return;
         }
         mFitAnimator = android.animation.ValueAnimator.ofFloat(mFitProgress, target);
         mFitAnimator.setDuration(FIT_ANIMATION_MS);

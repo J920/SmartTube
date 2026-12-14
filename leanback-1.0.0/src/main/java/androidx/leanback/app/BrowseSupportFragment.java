@@ -1378,6 +1378,13 @@ public class BrowseSupportFragment extends BaseSupportFragment {
                 mShowingHeaders
                         ? R.transition.lb_browse_headers_in : R.transition.lb_browse_headers_out);
 
+        // MOD: rail mode: only the rail slides. The content (all the rows and cards) moves at once:
+        // capturing and animating it on every frame is too heavy for TV hardware.
+        if (isHeadersRailEnabled() && mScaleFrameLayout != null) {
+            TransitionHelper.exclude(mHeadersTransition, mScaleFrameLayout, true);
+            TransitionHelper.excludeChildren(mHeadersTransition, mScaleFrameLayout, true);
+        }
+
         TransitionHelper.addTransitionListener(mHeadersTransition, new TransitionListener() {
             @Override
             public void onTransitionStart(Object transition) {

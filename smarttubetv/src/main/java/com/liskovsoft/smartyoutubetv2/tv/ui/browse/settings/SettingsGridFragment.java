@@ -83,6 +83,13 @@ public class SettingsGridFragment extends GridFragment implements SettingsSectio
             ((ViewGroup) view).addView(mDetailsPanel);
             mDetailsPanel.setVisibility(View.INVISIBLE);
             view.post(this::positionDetailsPanel);
+            // The section slides in and its margin animates with the rail: follow the list
+            View.OnLayoutChangeListener follow = (v, l, t, r, b, ol, ot, or, ob) -> positionDetailsPanel();
+            view.addOnLayoutChangeListener(follow);
+            View grid = view.findViewById(R.id.browse_grid);
+            if (grid != null) {
+                grid.addOnLayoutChangeListener(follow);
+            }
         }
     }
 
@@ -92,16 +99,45 @@ public class SettingsGridFragment extends GridFragment implements SettingsSectio
         mDetailsPanel = null;
     }
 
+    /**
+     * Puts the panel on the side the list leaves free. The list sits on the left also in RTL (leanback grid),
+     * so the panel is placed from the real position of the rows, in absolute coordinates.
+     */
     private void positionDetailsPanel() {
         if (mDetailsPanel == null || getView() == null) {
             return;
         }
 
         VerticalGridView grid = getView().findViewById(R.id.browse_grid);
-        int gridStart = grid != null ? grid.getPaddingStart() : 0;
-        int start = gridStart + getResources().getDimensionPixelSize(R.dimen.settings_row_width)
-                + getResources().getDimensionPixelSize(R.dimen.settings_details_gap);
-        mDetailsPanel.setPaddingRelative(start, 0, 0, 0);
+        View row = grid != null && grid.getChildCount() > 0 ? grid.getChildAt(0) : null;
+        if (row == null || row.getWidth() == 0) {
+            getView().postDelayed(this::positionDetailsPanel, 100);
+            return;
+        }
+
+        // Layout positions: not moved by the slide-in animation of the section
+        ViewGroup root = (ViewGroup) mDetailsPanel.getParent();
+        android.graphics.Rect rowRect = new android.graphics.Rect(0, 0, row.getWidth(), row.getHeight());
+        root.offsetDescendantRectToMyCoords(row, rowRect);
+        int rootWidth = root.getWidth();
+        int rowLeft = rowRect.left;
+        int rowRight = rowRect.right;
+        int gap = getResources().getDimensionPixelSize(R.dimen.settings_details_gap);
+        boolean listOnLeft = rowLeft + row.getWidth() / 2 < rootWidth / 2;
+
+        View divider = mDetailsPanel.findViewById(R.id.settings_details_divider);
+        android.widget.FrameLayout.LayoutParams dividerLp = (android.widget.FrameLayout.LayoutParams) divider.getLayoutParams();
+        int dividerGravity = listOnLeft ? android.view.Gravity.LEFT : android.view.Gravity.RIGHT;
+        if (dividerLp.gravity != dividerGravity) {
+            dividerLp.gravity = dividerGravity;
+            divider.setLayoutParams(dividerLp);
+        }
+
+        int left = listOnLeft ? rowRight + gap : 0;
+        int right = listOnLeft ? 0 : rootWidth - rowLeft + gap;
+        if (mDetailsPanel.getPaddingLeft() != left || mDetailsPanel.getPaddingRight() != right) {
+            mDetailsPanel.setPadding(left, 0, right, 0);
+        }
     }
 
     private void showDetails(SettingsItem item) {

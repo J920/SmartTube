@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 
-<!-- MOD: add custom widgets to the title -->
+<!-- MOD: add custom widgets to the title. RTL copy: layout-ldrtl/lb_title_view.xml (left and right focus swapped): keep both in sync -->
 
 <!--
      Copyright (C) 2014 The Android Open Source Project

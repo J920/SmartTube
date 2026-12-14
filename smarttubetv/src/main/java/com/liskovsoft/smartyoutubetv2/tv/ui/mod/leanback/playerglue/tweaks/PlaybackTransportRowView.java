@@ -97,7 +97,7 @@ public class PlaybackTransportRowView extends LinearLayout {
                 for (index = index - 1; index >= 0; index--) {
                     View view = getChildAt(index);
                     if (view.hasFocusable()) {
-                        return view;
+                        return findClosest(view, focused);
                     }
                 }
             } else if (direction == View.FOCUS_DOWN) {
@@ -105,7 +105,7 @@ public class PlaybackTransportRowView extends LinearLayout {
                 for (index = index + 1; index < getChildCount(); index++) {
                     View view = getChildAt(index);
                     if (view.hasFocusable()) {
-                        return view;
+                        return findClosest(view, focused);
                     }
                 }
             } else if (direction == View.FOCUS_LEFT || direction == View.FOCUS_RIGHT) {
@@ -116,6 +116,41 @@ public class PlaybackTransportRowView extends LinearLayout {
             }
         }
         return super.focusSearch(focused, direction);
+    }
+
+    /**
+     * MOD: Up/Down land on the item of the next row that is right above or below the focused one
+     * (right side to right side), not on a remembered position.
+     */
+    private static View findClosest(View row, View focused) {
+        if (!(row instanceof ViewGroup)) {
+            return row;
+        }
+
+        java.util.ArrayList<View> candidates = new java.util.ArrayList<>();
+        // Left/Right give every item of a control bar (Up/Down give only its remembered one)
+        row.addFocusables(candidates, View.FOCUS_RIGHT);
+        if (candidates.isEmpty()) {
+            return row;
+        }
+
+        int[] location = new int[2];
+        focused.getLocationOnScreen(location);
+        float focusedCenter = location[0] + focused.getWidth() / 2f;
+        View closest = null;
+        float closestDistance = Float.MAX_VALUE;
+        for (View candidate : candidates) {
+            if (!candidate.isShown()) {
+                continue;
+            }
+            candidate.getLocationOnScreen(location);
+            float distance = Math.abs(location[0] + candidate.getWidth() / 2f - focusedCenter);
+            if (distance < closestDistance) {
+                closest = candidate;
+                closestDistance = distance;
+            }
+        }
+        return closest != null ? closest : row;
     }
 
     @Override
