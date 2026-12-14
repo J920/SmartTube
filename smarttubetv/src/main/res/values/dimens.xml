@@ -175,6 +175,14 @@
     <dimen name="search_keyboard_action_text_size">15sp</dimen>
     <dimen name="search_keyboard_margin_top">104dp</dimen>
     <dimen name="search_keyboard_margin_end">48dp</dimen>
+    <dimen name="search_suggestions_width">420dp</dimen>
+    <dimen name="search_suggestions_margin_start">40dp</dimen>
+    <dimen name="search_suggestion_padding_horizontal">14dp</dimen>
+    <dimen name="search_suggestion_padding_vertical">8dp</dimen>
+    <dimen name="search_suggestion_icon_size">22dp</dimen>
+    <dimen name="search_suggestion_text_margin">14dp</dimen>
+    <dimen name="search_suggestion_text_size">18sp</dimen>
+    <dimen name="search_suggestion_spacing">2dp</dimen>
     <!-- Room the results leave for the keyboard (7 keys + side column + gaps) -->
     <dimen name="search_keyboard_area_width">440dp</dimen>
 

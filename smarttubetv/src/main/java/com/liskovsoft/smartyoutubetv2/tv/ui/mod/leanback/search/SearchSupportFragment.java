@@ -24,6 +24,7 @@ import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.view.inputmethod.CompletionInfo;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
 import androidx.fragment.app.Fragment;
 import androidx.leanback.R;
 import androidx.leanback.app.BrowseSupportFragment;
@@ -480,6 +481,16 @@ public class SearchSupportFragment extends Fragment {
         lp.setMarginEnd(getResources().getDimensionPixelSize(com.liskovsoft.smartyoutubetv2.tv.R.dimen.search_keyboard_margin_end));
         ((FrameLayout) root).addView(mSearchKeyboard, lp);
 
+        // Suggestions: a vertical list on the left of the keyboard
+        mSuggestionsPanel = new LinearLayout(context);
+        mSuggestionsPanel.setOrientation(LinearLayout.VERTICAL);
+        FrameLayout.LayoutParams suggestionsLp = new FrameLayout.LayoutParams(
+                getResources().getDimensionPixelSize(com.liskovsoft.smartyoutubetv2.tv.R.dimen.search_suggestions_width),
+                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.START);
+        suggestionsLp.topMargin = lp.topMargin;
+        suggestionsLp.setMarginStart(getResources().getDimensionPixelSize(com.liskovsoft.smartyoutubetv2.tv.R.dimen.search_suggestions_margin_start));
+        ((FrameLayout) root).addView(mSuggestionsPanel, suggestionsLp);
+
         mResultsFrame = root.findViewById(R.id.lb_results_frame);
         setSearchKeyboardVisible(true);
 
@@ -507,6 +518,9 @@ public class SearchSupportFragment extends Fragment {
             return;
         }
         mSearchKeyboard.setVisibility(visible ? View.VISIBLE : View.GONE);
+        if (mSuggestionsPanel != null) {
+            mSuggestionsPanel.setVisibility(visible ? View.VISIBLE : View.GONE);
+        }
         if (mResultsFrame != null && mResultsFrame.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
             ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) mResultsFrame.getLayoutParams();
             int marginEnd = visible ? getResources().getDimensionPixelSize(
@@ -516,6 +530,92 @@ public class SearchSupportFragment extends Fragment {
                 mResultsFrame.setLayoutParams(lp);
             }
         }
+    }
+
+    // MOD: YouTube TV like suggestions list
+    private LinearLayout mSuggestionsPanel;
+    private static final int MAX_SUGGESTIONS = 9;
+
+    public interface OnSuggestionListener {
+        void onSuggestionClicked(Object item);
+        void onSuggestionLongPressed(Object item);
+    }
+
+    /**
+     * MOD: the suggestions are shown in the vertical list (next to the keyboard) instead of the results.
+     */
+    protected boolean isSuggestionsListEnabled() {
+        return mSuggestionsPanel != null;
+    }
+
+    protected void showSuggestions(java.util.List<?> items, java.util.List<? extends CharSequence> labels, OnSuggestionListener listener) {
+        if (mSuggestionsPanel == null) {
+            return;
+        }
+        View focused = mSuggestionsPanel.findFocus();
+        int focusedIndex = focused != null ? mSuggestionsPanel.indexOfChild(focused) : -1;
+        mSuggestionsPanel.removeAllViews();
+        for (int i = 0; i < items.size() && i < labels.size() && i < MAX_SUGGESTIONS; i++) {
+            Object item = items.get(i);
+            mSuggestionsPanel.addView(createSuggestionView(labels.get(i), v -> listener.onSuggestionClicked(item),
+                    v -> {
+                        listener.onSuggestionLongPressed(item);
+                        return true;
+                    }));
+        }
+        if (focusedIndex >= 0 && mSuggestionsPanel.getChildCount() > 0) {
+            mSuggestionsPanel.getChildAt(Math.min(focusedIndex, mSuggestionsPanel.getChildCount() - 1)).requestFocus();
+        } else if (focusedIndex >= 0 && mSearchKeyboard != null) {
+            mSearchKeyboard.requestFocus();
+        }
+    }
+
+    protected void clearSuggestions() {
+        showSuggestions(java.util.Collections.emptyList(), java.util.Collections.emptyList(), null);
+    }
+
+    private View createSuggestionView(CharSequence label, View.OnClickListener onClick, View.OnLongClickListener onLongClick) {
+        Context context = mSuggestionsPanel.getContext();
+        LinearLayout item = new LinearLayout(context);
+        item.setOrientation(LinearLayout.HORIZONTAL);
+        item.setGravity(Gravity.CENTER_VERTICAL);
+        item.setFocusable(true);
+        item.setFocusableInTouchMode(false);
+        item.setClickable(true);
+        item.setBackgroundResource(com.liskovsoft.smartyoutubetv2.tv.R.drawable.search_key_background);
+        int paddingH = getResources().getDimensionPixelSize(com.liskovsoft.smartyoutubetv2.tv.R.dimen.search_suggestion_padding_horizontal);
+        int paddingV = getResources().getDimensionPixelSize(com.liskovsoft.smartyoutubetv2.tv.R.dimen.search_suggestion_padding_vertical);
+        item.setPaddingRelative(paddingH, paddingV, paddingH, paddingV);
+        item.setOnClickListener(onClick);
+        item.setOnLongClickListener(onLongClick);
+
+        android.content.res.ColorStateList contentColor =
+                androidx.core.content.ContextCompat.getColorStateList(context, com.liskovsoft.smartyoutubetv2.tv.R.color.rail_item_content);
+
+        android.widget.ImageView icon = new android.widget.ImageView(context);
+        icon.setImageResource(com.liskovsoft.smartyoutubetv2.tv.R.drawable.rail_outline_search);
+        icon.setDuplicateParentStateEnabled(true);
+        androidx.core.widget.ImageViewCompat.setImageTintList(icon, contentColor);
+        int iconSize = getResources().getDimensionPixelSize(com.liskovsoft.smartyoutubetv2.tv.R.dimen.search_suggestion_icon_size);
+        item.addView(icon, new LinearLayout.LayoutParams(iconSize, iconSize));
+
+        android.widget.TextView text = new android.widget.TextView(context);
+        text.setText(label);
+        text.setSingleLine(true);
+        text.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        text.setDuplicateParentStateEnabled(true);
+        text.setTextColor(contentColor);
+        text.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD));
+        text.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,
+                getResources().getDimension(com.liskovsoft.smartyoutubetv2.tv.R.dimen.search_suggestion_text_size));
+        LinearLayout.LayoutParams textLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
+        textLp.setMarginStart(getResources().getDimensionPixelSize(com.liskovsoft.smartyoutubetv2.tv.R.dimen.search_suggestion_text_margin));
+        item.addView(text, textLp);
+
+        LinearLayout.LayoutParams itemLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        itemLp.bottomMargin = getResources().getDimensionPixelSize(com.liskovsoft.smartyoutubetv2.tv.R.dimen.search_suggestion_spacing);
+        item.setLayoutParams(itemLp);
+        return item;
     }
 
     private static boolean isDescendant(View parent, View view) {

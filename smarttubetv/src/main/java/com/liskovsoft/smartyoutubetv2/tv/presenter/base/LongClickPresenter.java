@@ -14,6 +14,13 @@ public abstract class LongClickPresenter extends Presenter {
     }
 
     /**
+     * MOD: lets other views (e.g. the YouTube TV like search suggestions) reuse the long press action
+     */
+    public OnItemLongPressedListener getOnItemViewLongPressedListener() {
+        return mLongPressedListener;
+    }
+
+    /**
      * Don't forget to call this method in descendants!
      */
     @Override

@@ -199,6 +199,7 @@ public abstract class SearchTagsFragmentBase extends SearchSupportFragment
         mSearchTagsAdapter.setTag(query);
         mResultsAdapter.clear();
         mSearchTagsAdapter.clear();
+        mSuggestions.clear();
         performTagSearch(mSearchTagsAdapter);
     }
 
@@ -210,6 +211,15 @@ public abstract class SearchTagsFragmentBase extends SearchSupportFragment
         String query = adapter.getAdapterOptions().get(PaginationAdapter.KEY_TAG);
         mSearchTagsProvider.search(query, results -> {
             adapter.addAllItems(results);
+            if (isSuggestionsListEnabled()) {
+                // MOD: YouTube TV like vertical suggestions next to the keyboard
+                mSuggestions.clear();
+                if (results != null) {
+                    mSuggestions.addAll(results);
+                }
+                updateSuggestionsList();
+                return;
+            }
             attachAdapter(0, adapter);
             // Same suggestions in the keyboard
             //displayCompletions(toCompletions(results));
@@ -272,9 +282,37 @@ public abstract class SearchTagsFragmentBase extends SearchSupportFragment
         if (containsAdapter(mSearchTagsAdapter)) {
             detachAdapter(0);
         }
+        if (isSuggestionsListEnabled()) {
+            mSuggestions.clear();
+            updateSuggestionsList();
+        }
+    }
+
+    // MOD: YouTube TV like suggestions list
+    private final List<Tag> mSuggestions = new ArrayList<>();
+
+    private void updateSuggestionsList() {
+        List<String> labels = toCompletions(mSuggestions);
+        showSuggestions(new ArrayList<>(mSuggestions), labels != null ? labels : new ArrayList<>(), new OnSuggestionListener() {
+            @Override
+            public void onSuggestionClicked(Object item) {
+                onItemViewClicked(item);
+            }
+
+            @Override
+            public void onSuggestionLongPressed(Object item) {
+                OnItemLongPressedListener listener = mTagsPresenter.getOnItemViewLongPressedListener();
+                if (listener != null) {
+                    listener.onItemLongPressed(null, item);
+                }
+            }
+        });
     }
 
     protected void removeTag(Tag tag) {
+        if (isSuggestionsListEnabled() && mSuggestions.remove(tag)) {
+            updateSuggestionsList();
+        }
         if (containsAdapter(mSearchTagsAdapter)) {
             mSearchTagsAdapter.remove(tag);
             if (mSearchTagsAdapter.size() == 0) {
