@@ -17,6 +17,7 @@ public class ComplexImageCardView extends ImageCardView {
     private Handler mHandler;
     private boolean mIsCardTextAutoScrollEnabled;
     private boolean mIsBadgeEnabled;
+    private boolean mIsFlexibleTextHeight;
 
     public ComplexImageCardView(Context context) {
         super(context);
@@ -154,7 +155,17 @@ public class ComplexImageCardView extends ImageCardView {
         }
 
         titleView.setMaxLines(lines);
-        titleView.setLines(lines);
+        if (!mIsFlexibleTextHeight) {
+            titleView.setLines(lines);
+        }
+    }
+
+    /**
+     * MOD: YouTube TV like card: the details follow the title right away instead of leaving the space
+     * of the unused title lines. Call before {@link #setTitleLinesNum} and {@link #setContentLinesNum}.
+     */
+    public void setFlexibleTextHeight(boolean flexible) {
+        mIsFlexibleTextHeight = flexible;
     }
 
     public void setContentLinesNum(int lines) {
@@ -165,7 +176,9 @@ public class ComplexImageCardView extends ImageCardView {
         }
 
         contentView.setMaxLines(lines);
-        contentView.setLines(lines);
+        if (!mIsFlexibleTextHeight) {
+            contentView.setLines(lines);
+        }
     }
 
     public void enableBadge(boolean enabled) {

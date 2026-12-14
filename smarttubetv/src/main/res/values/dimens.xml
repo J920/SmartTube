@@ -3,8 +3,8 @@
     <!-- Default, same as xhdpi -->
     <!-- 320dpi, Amazon Fire TV Stick -->
 
-    <dimen name="card_width">200dp</dimen>
-    <dimen name="card_height">110dp</dimen>
+    <dimen name="card_width">264dp</dimen>
+    <dimen name="card_height">148dp</dimen>
     <!-- text_badge_image_view.xml, default: 12sp -->
     <dimen name="card_badge_text_size">14sp</dimen>
 
@@ -33,7 +33,7 @@
     <!-- Card view default size -->
     <!--
     <dimen name="lb_basic_card_title_text_size">14sp</dimen>
-    <dimen name="lb_basic_card_content_text_size">12sp</dimen>
+    <dimen name="lb_basic_card_content_text_size">15sp</dimen>
     -->
 
     <!-- Search items left margin (except first one). Original value: 70dp -->
@@ -103,22 +103,28 @@
     <!-- Width of the collapsed rail: header padding start + item padding + icon + item padding -->
     <dimen name="lb_browse_headers_rail_width">78dp</dimen>
     <dimen name="lb_browse_headers_rail_scrim_width">0dp</dimen>
+    <!-- Rows start 8dp after the rail (browse padding start is 56dp), like the YouTube TV app -->
+    <dimen name="lb_browse_headers_rail_content_overlap">48dp</dimen>
     <!-- Rail items are highlighted with a pill, not zoomed. Origin: 1.2 -->
     <item format="float" name="lb_browse_header_select_scale" type="dimen">1.0</item>
     <dimen name="rail_padding_start">15dp</dimen>
-    <dimen name="rail_padding_top">24dp</dimen>
+    <!-- lb_browse_headers_width (270dp) - rail_padding_start -->
+    <dimen name="rail_column_width">255dp</dimen>
+    <!-- Width of the focus highlight in the open rail: column width - rail_item_margin_end -->
+    <dimen name="rail_item_width">239dp</dimen>
+    <dimen name="rail_padding_top">16dp</dimen>
     <!-- Icons of the other sections in the collapsed rail -->
     <item name="rail_item_unselect_alpha" type="fraction">85%</item>
     <!-- Shelf titles stay readable (YouTube TV like). Origin: 50% -->
     <item name="lb_browse_header_unselect_alpha" type="fraction">90%</item>
     <dimen name="rail_item_padding_horizontal">14dp</dimen>
     <dimen name="rail_item_padding_end">16dp</dimen>
-    <dimen name="rail_item_padding_vertical">8dp</dimen>
+    <dimen name="rail_item_padding_vertical">5dp</dimen>
     <dimen name="rail_item_icon_size">20dp</dimen>
     <dimen name="rail_item_label_margin">16dp</dimen>
-    <dimen name="rail_item_text_size">17sp</dimen>
-    <dimen name="rail_item_corner_radius">12dp</dimen>
-    <dimen name="rail_divider_margin">8dp</dimen>
+    <dimen name="rail_item_text_size">16sp</dimen>
+    <dimen name="rail_item_corner_radius">8dp</dimen>
+    <dimen name="rail_divider_margin">6dp</dimen>
     <!-- Space between the item and the panel end -->
     <dimen name="rail_item_margin_end">16dp</dimen>
 
@@ -147,11 +153,19 @@
     <dimen name="lb_playback_transport_progressbar_bar_height">3dp</dimen>
     <dimen name="lb_playback_transport_progressbar_active_bar_height">5dp</dimen>
 
+    <!-- MOD: YouTube TV like search field in the title row -->
+    <!-- Smaller round buttons in the title row (YouTube TV mic button). Origin: 52dp -->
+    <dimen name="lb_search_orb_size">40dp</dimen>
+    <dimen name="search_pill_label_min_width">220dp</dimen>
+    <dimen name="search_pill_label_padding_start">6dp</dimen>
+    <dimen name="search_pill_label_padding_end">28dp</dimen>
+    <dimen name="search_pill_text_size">17sp</dimen>
+
     <!-- MOD: YouTube TV like video cards -->
-    <dimen name="card_thumbnail_corner_radius">10dp</dimen>
+    <dimen name="card_thumbnail_corner_radius">8dp</dimen>
     <dimen name="card_focus_ring_width">3dp</dimen>
     <!-- Shelf titles. Origin: 20sp -->
-    <dimen name="shelf_title_text_size">18sp</dimen>
+    <dimen name="shelf_title_text_size">16sp</dimen>
 
     <!-- Browse headers spacing. Origin: 21dp -->
     <!--<dimen name="lb_browse_headers_vertical_spacing">10dp</dimen>-->
@@ -163,7 +177,7 @@
     <dimen name="lb_basic_card_info_height">52dp</dimen>
     <dimen name="lb_basic_card_info_padding">6dp</dimen>
     <dimen name="lb_basic_card_info_text_margin">2dp</dimen>
-    <dimen name="lb_basic_card_title_text_size">16sp</dimen>
+    <dimen name="lb_basic_card_title_text_size">17sp</dimen>
     <dimen name="lb_basic_card_content_text_size">12sp</dimen>
     <dimen name="lb_basic_card_info_badge_size">16dp</dimen>
 

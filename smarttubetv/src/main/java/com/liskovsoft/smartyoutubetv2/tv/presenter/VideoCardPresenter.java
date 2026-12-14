@@ -86,6 +86,7 @@ public class VideoCardPresenter extends LongClickPresenter {
             }
         };
 
+        cardView.setFlexibleTextHeight(mIsFocusRingEnabled);
         cardView.setTitleLinesNum(isCardMultilineTitleEnabled ? 2 : 1);
         cardView.setContentLinesNum(isCardMultilineSubtitleEnabled ? 2 : 1);
         cardView.enableTextAutoScroll(isCardTextAutoScrollEnabled);

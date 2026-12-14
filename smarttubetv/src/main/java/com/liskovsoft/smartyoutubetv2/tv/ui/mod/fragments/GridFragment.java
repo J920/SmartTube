@@ -164,7 +164,14 @@ public class GridFragment extends Fragment implements BrowseSupportFragment.Main
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container,
                              Bundle savedInstanceState) {
-        return inflater.inflate(R.layout.fragment_grid, container, false);
+        View root = inflater.inflate(R.layout.fragment_grid, container, false);
+        // MOD: in the main screen the content slides under the YouTube TV like rail by the rail overlap
+        // (see leanback BrowseSupportFragment). Grids are centered, so keep them clear of the rail.
+        if (getParentFragment() instanceof androidx.leanback.app.BrowseSupportFragment) {
+            int overlap = root.getResources().getDimensionPixelSize(R.dimen.lb_browse_headers_rail_content_overlap);
+            root.setPaddingRelative(root.getPaddingStart() + overlap, root.getPaddingTop(), root.getPaddingEnd(), root.getPaddingBottom());
+        }
+        return root;
     }
 
     @Override

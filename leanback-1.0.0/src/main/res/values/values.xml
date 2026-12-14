@@ -652,6 +652,8 @@
     <dimen name="lb_browse_headers_rail_width">0dp</dimen>
     <!-- MOD: gradient that fades the expanded rail into the content -->
     <dimen name="lb_browse_headers_rail_scrim_width">0dp</dimen>
+    <!-- MOD: part of the rows' start padding that slides under the rail -->
+    <dimen name="lb_browse_headers_rail_content_overlap">0dp</dimen>
     <!-- MOD: color of the expanded rail panel. Transparent keeps the brand color -->
     <color name="lb_browse_headers_rail_expanded_color">#00000000</color>
     <dimen name="lb_browse_headers_z">@dimen/lb_material_shadow_focused_z</dimen>

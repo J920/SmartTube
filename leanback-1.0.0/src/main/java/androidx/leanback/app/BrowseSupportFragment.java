@@ -729,6 +729,8 @@ public class BrowseSupportFragment extends BaseSupportFragment {
     // icon rail and the expanded headers slide over the content instead of pushing it aside.
     private int mHeadersRailWidth;
     private int mHeadersFullWidth;
+    // MOD: part of the rows' start padding that slides under the rail (rows start right after it)
+    private int mHeadersRailOverlap;
     private int mContainerListAlignTop;
     private boolean mMainFragmentScaleEnabled = true;
     OnItemViewSelectedListener mExternalOnItemViewSelectedListener;
@@ -1196,6 +1198,7 @@ public class BrowseSupportFragment extends BaseSupportFragment {
         ta.recycle();
 
         mHeadersRailWidth = context.getResources().getDimensionPixelSize(R.dimen.lb_browse_headers_rail_width);
+        mHeadersRailOverlap = context.getResources().getDimensionPixelSize(R.dimen.lb_browse_headers_rail_content_overlap);
         // the expanded rail also shows the scrim that fades it into the content
         mHeadersFullWidth = context.getResources().getDimensionPixelSize(R.dimen.lb_browse_headers_width)
                 + context.getResources().getDimensionPixelSize(R.dimen.lb_browse_headers_rail_scrim_width);
@@ -1308,7 +1311,7 @@ public class BrowseSupportFragment extends BaseSupportFragment {
         if (isHeadersRailEnabled() && getTitleView() != null) {
             // MOD: the title row (search, accounts...) starts after the collapsed rail
             View titleView = getTitleView();
-            titleView.setPaddingRelative(titleView.getPaddingStart() + mHeadersRailWidth,
+            titleView.setPaddingRelative(titleView.getPaddingStart() + mHeadersRailWidth - mHeadersRailOverlap,
                     titleView.getPaddingTop(), titleView.getPaddingEnd(), titleView.getPaddingBottom());
         }
 
@@ -1528,7 +1531,7 @@ public class BrowseSupportFragment extends BaseSupportFragment {
         MarginLayoutParams params = (MarginLayoutParams) mScaleFrameLayout.getLayoutParams();
         // MOD: YouTube TV (2026) like rail: the expanded panel pushes the content aside (animated by the
         // headers transition), the collapsed rail keeps a narrow strip for its icons
-        params.setMarginStart(railEnabled ? (expand ? mHeadersRailWidth : mHeadersFullWidth)
+        params.setMarginStart(railEnabled ? (expand ? mHeadersRailWidth : mHeadersFullWidth) - mHeadersRailOverlap
                 : !expand ? mContainerListMarginStart : 0);
         mScaleFrameLayout.setLayoutParams(params);
         mMainFragmentAdapter.setExpand(expand);

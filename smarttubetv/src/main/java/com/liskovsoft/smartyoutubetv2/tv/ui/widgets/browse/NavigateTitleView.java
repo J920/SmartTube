@@ -165,6 +165,8 @@ public class NavigateTitleView extends TitleView implements OnDataChange, Accoun
             mPipTitle.setVisibility(mSearchVisibility);
         }
 
+        syncSearchPill();
+
         if (mIsGlobalClockEnabled) {
             mGlobalClock.setVisibility(mBrandingVisibility);
         }
@@ -223,6 +225,28 @@ public class NavigateTitleView extends TitleView implements OnDataChange, Accoun
         updateButtonsVisibility();
     }
 
+    /**
+     * MOD: YouTube TV like search field. The pill around the search button follows the button:
+     * same visibility, same color.
+     */
+    private void syncSearchPill() {
+        if (mSearchOrbView == null || !(mSearchOrbView.getParent() instanceof View)) {
+            return;
+        }
+        View pill = (View) mSearchOrbView.getParent();
+        if (pill.getId() != R.id.search_pill) {
+            return;
+        }
+        int visibility = mSearchOrbView.getVisibility();
+        pill.setVisibility(visibility);
+        if (visibility == View.VISIBLE && pill.getBackground() == null) {
+            android.graphics.drawable.GradientDrawable background = new android.graphics.drawable.GradientDrawable();
+            background.setColor(mSearchOrbView.getOrbColor());
+            background.setCornerRadius(getResources().getDimension(R.dimen.lb_search_orb_size));
+            pill.setBackground(background);
+        }
+    }
+
     private void updateButtonsVisibility() {
         MainUIData mainUIData = MainUIData.instance(getContext());
 
@@ -232,6 +256,7 @@ public class NavigateTitleView extends TitleView implements OnDataChange, Accoun
         mIsGlobalClockEnabled = GeneralData.instance(getContext()).isGlobalClockEnabled();
 
         mSearchOrbView.setVisibility(mIsSearchOrbEnabled ? View.VISIBLE : View.GONE);
+        syncSearchPill();
         mAccountView.setVisibility(mIsAccountViewEnabled ? View.VISIBLE : View.GONE);
         mLanguageView.setVisibility(mIsLanguageViewEnabled ? View.VISIBLE : View.GONE);
         mGlobalClock.setVisibility(mIsGlobalClockEnabled ? View.VISIBLE : View.GONE);

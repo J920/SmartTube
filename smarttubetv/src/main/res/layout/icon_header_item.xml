@@ -18,8 +18,7 @@
         android:visibility="gone"
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:layout_marginStart="@dimen/rail_item_padding_horizontal"
-        android:layout_marginTop="@dimen/rail_divider_margin"
+                android:layout_marginTop="@dimen/rail_divider_margin"
         android:layout_marginBottom="@dimen/rail_divider_margin"
         android:background="@color/yt_rail_divider" />
 
@@ -27,6 +26,7 @@
         android:id="@+id/header_item_row"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:minWidth="@dimen/rail_item_width"
         android:orientation="horizontal"
         android:gravity="center_vertical"
         android:duplicateParentState="true"
@@ -59,7 +59,7 @@
 
             style="@style/TextAppearance.Leanback.Header"
             android:textSize="@dimen/rail_item_text_size"
-            android:fontFamily="sans-serif"
+            android:fontFamily="sans-serif-medium"
             android:textColor="@color/rail_item_content"/>
     </LinearLayout>
 </androidx.leanback.widget.NonOverlappingLinearLayout>

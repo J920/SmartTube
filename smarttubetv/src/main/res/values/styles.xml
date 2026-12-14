@@ -31,6 +31,9 @@
         <item name="android:paddingStart">@dimen/rail_padding_start</item>
         <item name="android:paddingTop">@dimen/rail_padding_top</item>
         <item name="android:clipToPadding">false</item>
+        <!-- MOD: fixed column, so every rail item (and its focus highlight) spans the open panel.
+             With the default wrap_content column the items collapse to their content width. -->
+        <item name="columnWidth">@dimen/rail_column_width</item>
     </style>
 
     <!-- MOD: YouTube TV like shelf titles -->
