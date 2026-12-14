@@ -768,14 +768,58 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
         }
     }
 
+    private androidx.leanback.widget.VerticalGridView mControlsVisibilityGrid;
+
     private final class ItemViewSelectedListener implements OnItemViewSelectedListener {
         @Override
         public void onItemSelected(Presenter.ViewHolder itemViewHolder, Object item,
                                    RowPresenter.ViewHolder rowViewHolder, Row row) {
+            syncControlsVisibility();
+
             if (item instanceof Video) {
                 mBackgroundManager.setBackgroundFrom((Video) item);
 
                 checkScrollEnd((Video)item);
+            }
+        }
+
+        /**
+         * MOD: YouTube TV like player: the control buttons fade away while the suggestion rows are browsed
+         * and come back with the focus.
+         */
+        private void syncControlsVisibility() {
+            if (mRowsSupportFragment == null || !ViewUtil.isCardFocusRingEnabled(getContext())) {
+                return;
+            }
+
+            androidx.leanback.widget.VerticalGridView grid = mRowsSupportFragment.getVerticalGridView();
+            if (grid == null) {
+                return;
+            }
+
+            if (grid != mControlsVisibilityGrid) {
+                // Also follow selection changes made in code (e.g. back to the controls)
+                mControlsVisibilityGrid = grid;
+                grid.addOnChildViewHolderSelectedListener(new androidx.leanback.widget.OnChildViewHolderSelectedListener() {
+                    @Override
+                    public void onChildViewHolderSelected(androidx.recyclerview.widget.RecyclerView parent,
+                                                          androidx.recyclerview.widget.RecyclerView.ViewHolder child,
+                                                          int position, int subposition) {
+                        syncControlsVisibility();
+                    }
+                });
+            }
+
+            androidx.recyclerview.widget.RecyclerView.ViewHolder controls = grid.findViewHolderForAdapterPosition(0);
+            View transportRow = controls != null ? controls.itemView.findViewById(R.id.transport_row) : null;
+            if (transportRow == null) {
+                return;
+            }
+
+            float alpha = grid.getSelectedPosition() <= 0 ? 1f : 0f;
+            if (transportRow.getAlpha() != alpha) {
+                transportRow.animate().cancel();
+                transportRow.animate().alpha(alpha).setDuration(150).start();
             }
         }
 
