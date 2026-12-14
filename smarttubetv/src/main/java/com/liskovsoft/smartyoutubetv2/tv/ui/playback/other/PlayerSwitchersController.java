@@ -134,24 +134,21 @@ public class PlayerSwitchersController {
         view.setVisibility(View.VISIBLE);
     }
 
+    /**
+     * Every video format of the video, the same list as in the player's quality settings.
+     */
     private void showAllQualities() {
-        Map<Integer, List<FormatItem>> byKey = groupVideoFormats();
-        if (byKey.isEmpty()) {
+        List<FormatItem> formats = mEngine.getVideoFormats();
+        if (formats == null || formats.isEmpty()) {
             return;
         }
 
-        FormatItem current = mEngine.getVideoFormat();
-        int currentKey = current != null ? qualityKey(current) : 0;
         AppDialogPresenter dialog = AppDialogPresenter.instance(mContext);
-        List<OptionItem> items = new ArrayList<>();
-        for (Integer key : byKey.keySet()) {
-            items.add(UiOptionItem.from(qualityLabel(key), option -> {
-                selectQuality(key);
-                dialog.closeDialog();
-            }, key == currentKey));
-        }
         String title = mContext.getString(R.string.switcher_video_quality);
-        dialog.appendRadioCategory(title, items);
+        dialog.appendRadioCategory(title, UiOptionItem.from(formats, option -> {
+            applyVideoFormat(UiOptionItem.toFormat(option));
+            dialog.closeDialog();
+        }, mContext.getString(R.string.option_disabled)));
         fitVideoIntoDialog();
         dialog.showDialog(title);
     }
@@ -162,8 +159,15 @@ public class PlayerSwitchersController {
             return;
         }
 
+        applyVideoFormat(pickSameCodec(candidates, mEngine.getVideoFormat()));
+    }
+
+    private void applyVideoFormat(FormatItem format) {
+        if (format == null) {
+            return;
+        }
+
         FormatItem current = mEngine.getVideoFormat();
-        FormatItem format = pickSameCodec(candidates, current);
         // The resolution that played until now stays as the other option
         if (current != null && current.getHeight() > 0) {
             pushHistory(KEY_QUALITY_HISTORY, String.valueOf(qualityKey(current)));
@@ -178,7 +182,9 @@ public class PlayerSwitchersController {
             playerData.setTempVideoFormat(format);
         }
 
-        pushHistory(KEY_QUALITY_HISTORY, String.valueOf(key));
+        if (format.getHeight() > 0) {
+            pushHistory(KEY_QUALITY_HISTORY, String.valueOf(qualityKey(format)));
+        }
         refresh();
     }
 
@@ -306,24 +312,21 @@ public class PlayerSwitchersController {
         view.setVisibility(View.VISIBLE);
     }
 
+    /**
+     * Every audio format of the video (all languages and bitrates), the same list as in the player's settings.
+     */
     private void showAllLanguages() {
-        Map<String, List<FormatItem>> byLanguage = groupAudioFormats();
-        if (byLanguage.isEmpty()) {
+        List<FormatItem> formats = mEngine.getAudioFormats();
+        if (formats == null || formats.isEmpty()) {
             return;
         }
 
-        FormatItem current = mEngine.getAudioFormat();
-        String currentLanguage = current != null ? languageKey(current.getLanguage()) : null;
         AppDialogPresenter dialog = AppDialogPresenter.instance(mContext);
-        List<OptionItem> items = new ArrayList<>();
-        for (String language : byLanguage.keySet()) {
-            items.add(UiOptionItem.from(languageLabel(language, byLanguage.keySet()), option -> {
-                selectLanguage(language);
-                dialog.closeDialog();
-            }, language.equals(currentLanguage)));
-        }
         String title = mContext.getString(R.string.switcher_audio_language);
-        dialog.appendRadioCategory(title, items);
+        dialog.appendRadioCategory(title, UiOptionItem.from(formats, option -> {
+            applyAudioFormat(UiOptionItem.toFormat(option));
+            dialog.closeDialog();
+        }, mContext.getString(R.string.option_disabled)));
         fitVideoIntoDialog();
         dialog.showDialog(title);
     }
@@ -334,8 +337,15 @@ public class PlayerSwitchersController {
             return;
         }
 
+        applyAudioFormat(pickSameCodec(candidates, mEngine.getAudioFormat()));
+    }
+
+    private void applyAudioFormat(FormatItem format) {
+        if (format == null) {
+            return;
+        }
+
         FormatItem current = mEngine.getAudioFormat();
-        FormatItem format = pickSameCodec(candidates, current);
         // The language that played until now stays as the other option
         String currentLanguage = current != null ? languageKey(current.getLanguage()) : null;
         if (currentLanguage != null) {
@@ -344,7 +354,10 @@ public class PlayerSwitchersController {
         mEngine.setFormat(format);
         PlayerData.instance(mContext).setFormat(format);
 
-        pushHistory(KEY_LANGUAGE_HISTORY, language);
+        String language = languageKey(format.getLanguage());
+        if (language != null) {
+            pushHistory(KEY_LANGUAGE_HISTORY, language);
+        }
         refresh();
     }
 

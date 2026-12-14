@@ -44,6 +44,7 @@ public class TooltipCompatHandler implements View.OnLongClickListener, View.OnHo
     private static final long LONG_CLICK_HIDE_TIMEOUT_MS = 2500;
     private static final long HOVER_HIDE_TIMEOUT_MS = 15000;
     private static final long HOVER_HIDE_TIMEOUT_SHORT_MS = 3000;
+    private static final long FOCUS_SHOW_DELAY_MS = 2200;
 
     private final View mAnchor;
     private final CharSequence mTooltipText;
@@ -248,7 +249,8 @@ public class TooltipCompatHandler implements View.OnLongClickListener, View.OnHo
     }
 
     private void scheduleShow() {
-        mAnchor.postDelayed(mShowRunnable, ViewConfiguration.getLongPressTimeout());
+        // MOD: the label shows only when the focus rests on a button for a while (not while moving across them)
+        mAnchor.postDelayed(mShowRunnable, FOCUS_SHOW_DELAY_MS);
     }
 
     private void cancelPendingShow() {
