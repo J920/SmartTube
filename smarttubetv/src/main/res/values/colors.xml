@@ -65,7 +65,7 @@
     <color name="yt_rail_divider">#33FFFFFF</color>
     <!-- MOD: expanded navigation panel (see leanback BrowseSupportFragment) -->
     <!-- The live YouTube TV app keeps the page color for the open rail: no panel color -->
-    <color name="lb_browse_headers_rail_expanded_color">#00000000</color>
+    <color name="lb_browse_headers_rail_expanded_color">#D90F0F0F</color>
     <color name="yt_transparent">#00000000</color>
     <color name="yt_player_button">#66262626</color>
     <color name="yt_player_button_focused">#F1F1F1</color>

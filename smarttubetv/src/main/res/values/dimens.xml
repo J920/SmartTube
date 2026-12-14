@@ -102,7 +102,7 @@
     <!-- MOD: YouTube TV like navigation rail (see leanback BrowseSupportFragment) -->
     <!-- Width of the collapsed rail: header padding start + item padding + icon + item padding -->
     <dimen name="lb_browse_headers_rail_width">78dp</dimen>
-    <dimen name="lb_browse_headers_rail_scrim_width">0dp</dimen>
+    <dimen name="lb_browse_headers_rail_scrim_width">160dp</dimen>
     <!-- Rows start 16dp after the rail (browse padding start is 56dp), so the focused first card keeps its ring -->
     <dimen name="lb_browse_headers_rail_content_overlap">40dp</dimen>
     <!-- Rail items are highlighted with a pill, not zoomed. Origin: 1.2 -->
@@ -224,6 +224,12 @@
     <dimen name="shorts_channel_text_size">18sp</dimen>
     <dimen name="shorts_details_margin_top">14dp</dimen>
     <dimen name="shorts_details_text_size">16sp</dimen>
+
+    <!-- MOD: YouTube TV like player controls entrance: the whole (full screen) controls row no longer
+         moves, only the bottom controls slide up a little (see PlaybackFragment) -->
+    <dimen name="lb_playback_major_fade_translate_y">0dp</dimen>
+    <dimen name="player_controls_slide_distance">40dp</dimen>
+    <dimen name="player_title_slide_distance">12dp</dimen>
 
     <!-- MOD: player switchers -->
     <dimen name="switcher_padding">3dp</dimen>

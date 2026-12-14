@@ -14,6 +14,7 @@
 
 package androidx.leanback.app;
 
+import androidx.core.view.ViewCompat;
 import android.content.Context;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
@@ -355,7 +356,96 @@ public class HeadersSupportFragment extends BaseRowSupportFragment {
      */
     private void updateRailBackground(int backgroundColor) {
         if (isRailEnabled() && getView() != null) {
-            getView().setBackgroundColor(backgroundColor);
+            // MOD: solid behind the items, then a soft fade over the content (the expanded rail is translucent)
+            int scrimWidth = getResources().getDimensionPixelSize(R.dimen.lb_browse_headers_rail_scrim_width);
+            boolean rtl = ViewCompat.getLayoutDirection(getView()) == ViewCompat.LAYOUT_DIRECTION_RTL;
+            Drawable current = getView().getBackground();
+            if (current instanceof RailPanelDrawable) {
+                ((RailPanelDrawable) current).set(backgroundColor, scrimWidth, rtl);
+            } else {
+                getView().setBackground(new RailPanelDrawable(backgroundColor, scrimWidth, rtl));
+            }
+            if (getVerticalGridView() != null) {
+                getVerticalGridView().setBackgroundColor(Color.TRANSPARENT);
+            }
+        }
+    }
+
+    /**
+     * MOD: rail panel background: a solid part behind the items and a gradient to transparent in the last
+     * scrimWidth pixels (mirrored in RTL). Cheap: one rect and one cached shader.
+     */
+    static class RailPanelDrawable extends Drawable {
+        private final android.graphics.Paint mSolid = new android.graphics.Paint();
+        private final android.graphics.Paint mFade = new android.graphics.Paint();
+        private int mColor;
+        private int mScrimWidth;
+        private boolean mRtl;
+
+        RailPanelDrawable(int color, int scrimWidth, boolean rtl) {
+            set(color, scrimWidth, rtl);
+        }
+
+        void set(int color, int scrimWidth, boolean rtl) {
+            boolean shaderChanged = mColor != color || mScrimWidth != scrimWidth || mRtl != rtl;
+            mColor = color;
+            mScrimWidth = scrimWidth;
+            mRtl = rtl;
+            mSolid.setColor(color);
+            if (shaderChanged) {
+                updateShader();
+            }
+            invalidateSelf();
+        }
+
+        @Override
+        protected void onBoundsChange(android.graphics.Rect bounds) {
+            super.onBoundsChange(bounds);
+            updateShader();
+        }
+
+        private void updateShader() {
+            android.graphics.Rect b = getBounds();
+            if (mScrimWidth <= 0 || b.width() <= 0) {
+                mFade.setShader(null);
+                return;
+            }
+            int edge = mRtl ? b.left + mScrimWidth : b.right - mScrimWidth;
+            int end = mRtl ? b.left : b.right;
+            mFade.setShader(new android.graphics.LinearGradient(edge, 0, end, 0,
+                    mColor, Color.TRANSPARENT, android.graphics.Shader.TileMode.CLAMP));
+        }
+
+        @Override
+        public void draw(android.graphics.Canvas canvas) {
+            android.graphics.Rect b = getBounds();
+            int scrim = Math.min(Math.max(mScrimWidth, 0), b.width());
+            if (mRtl) {
+                canvas.drawRect(b.left + scrim, b.top, b.right, b.bottom, mSolid);
+                if (scrim > 0) {
+                    canvas.drawRect(b.left, b.top, b.left + scrim, b.bottom, mFade);
+                }
+            } else {
+                canvas.drawRect(b.left, b.top, b.right - scrim, b.bottom, mSolid);
+                if (scrim > 0) {
+                    canvas.drawRect(b.right - scrim, b.top, b.right, b.bottom, mFade);
+                }
+            }
+        }
+
+        @Override
+        public void setAlpha(int alpha) {
+            // NOP
+        }
+
+        @Override
+        public void setColorFilter(android.graphics.ColorFilter colorFilter) {
+            // NOP
+        }
+
+        @Override
+        public int getOpacity() {
+            return android.graphics.PixelFormat.TRANSLUCENT;
         }
     }
 
@@ -364,25 +454,10 @@ public class HeadersSupportFragment extends BaseRowSupportFragment {
         if (isRailEnabled()) {
             // MOD: the expanded rail fades into the dimmed content instead of ending with a hard edge.
             // The scrim sits right after the headers list, so the collapsed rail clips it away.
-            int scrimWidth = getResources().getDimensionPixelSize(R.dimen.lb_browse_headers_rail_scrim_width);
             View root = getView();
             root.setPaddingRelative(root.getPaddingStart(), root.getPaddingTop(), 0, root.getPaddingBottom());
-            if (scrimWidth <= 0) {
-                fadingView.setVisibility(View.GONE);
-                return;
-            }
-            android.widget.RelativeLayout.LayoutParams lp =
-                    (android.widget.RelativeLayout.LayoutParams) fadingView.getLayoutParams();
-            lp.removeRule(android.widget.RelativeLayout.ALIGN_PARENT_END);
-            lp.removeRule(android.widget.RelativeLayout.ALIGN_PARENT_RIGHT);
-            lp.addRule(android.widget.RelativeLayout.END_OF, R.id.browse_headers);
-            lp.width = scrimWidth;
-            fadingView.setLayoutParams(lp);
-            Drawable scrim = fadingView.getBackground();
-            if (scrim instanceof GradientDrawable) {
-                scrim.mutate();
-                ((GradientDrawable) scrim).setColors(new int[] {backgroundColor, Color.TRANSPARENT});
-            }
+            // The rail background draws the fade itself (see RailPanelDrawable)
+            fadingView.setVisibility(View.GONE);
             return;
         }
         Drawable background = fadingView.getBackground();

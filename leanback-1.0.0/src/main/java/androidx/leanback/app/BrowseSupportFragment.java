@@ -1346,6 +1346,10 @@ public class BrowseSupportFragment extends BaseSupportFragment {
         // MOD: touch support improvements. Show side bar by clicking on the left padding area.
         View dock = root.findViewById(R.id.browse_headers_dock);
         dock.setOnClickListener(v -> startHeadersTransitionInternal(true));
+        // MOD: the open rail lies over everything, the title row (search, accounts) included
+        if (isHeadersRailEnabled()) {
+            ViewCompat.setTranslationZ(dock, 1f);
+        }
 
         if (mBrandColorSet) {
             mHeadersSupportFragment.setBackgroundColor(mBrandColor);
@@ -1571,25 +1575,19 @@ public class BrowseSupportFragment extends BaseSupportFragment {
     private void expandMainFragment(boolean expand) {
         boolean railEnabled = isHeadersRailEnabled();
         MarginLayoutParams params = (MarginLayoutParams) mScaleFrameLayout.getLayoutParams();
-        // MOD: YouTube TV (2026) like rail: the expanded panel pushes the content aside (animated by the
-        // headers transition), the collapsed rail keeps a narrow strip for its icons
-        params.setMarginStart(railEnabled ? (expand ? mHeadersRailWidth : mHeadersFullWidth) - mHeadersRailOverlap
+        // MOD: YouTube TV like rail: the expanded panel opens over the content (translucent, the rows stay where
+        // they are and pass under it), the collapsed rail keeps a narrow strip for its icons
+        params.setMarginStart(railEnabled ? mHeadersRailWidth - mHeadersRailOverlap
                 : !expand ? mContainerListMarginStart : 0);
         mScaleFrameLayout.setLayoutParams(params);
         mMainFragmentAdapter.setExpand(expand);
 
         if (railEnabled) {
             animateHeadersPanelColor(!expand);
-            // MOD: the title row (search, accounts...) moves aside with the content
+            // MOD: the title row (search, accounts...) stays with the content, under the open rail
             View titleView = getTitleView();
-            if (titleView != null) {
-                boolean isRtl = ViewCompat.getLayoutDirection(titleView) == ViewCompat.LAYOUT_DIRECTION_RTL;
-                float shift = expand ? 0 : (mHeadersFullWidth - mHeadersRailWidth) * (isRtl ? -1 : 1);
-                titleView.animate()
-                        .translationX(shift)
-                        .setDuration(getResources().getInteger(R.integer.lb_browse_headers_transition_duration))
-                        .setInterpolator(new android.view.animation.DecelerateInterpolator(1.5f))
-                        .start();
+            if (titleView != null && titleView.getTranslationX() != 0) {
+                titleView.setTranslationX(0);
             }
         }
 

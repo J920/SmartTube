@@ -89,6 +89,15 @@ public class SettingsGridFragment extends GridFragment implements SettingsSectio
             View grid = view.findViewById(R.id.browse_grid);
             if (grid != null) {
                 grid.addOnLayoutChangeListener(follow);
+                // The list column sits on the reading start side: right in Arabic (the leanback grid itself
+                // always lays its single column out from the left)
+                if (grid.getLayoutParams() instanceof android.widget.FrameLayout.LayoutParams) {
+                    android.widget.FrameLayout.LayoutParams lp = (android.widget.FrameLayout.LayoutParams) grid.getLayoutParams();
+                    lp.width = grid.getPaddingLeft() + grid.getPaddingRight()
+                            + getResources().getDimensionPixelSize(R.dimen.settings_row_width);
+                    lp.gravity = android.view.Gravity.START;
+                    grid.setLayoutParams(lp);
+                }
             }
         }
     }

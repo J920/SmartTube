@@ -202,6 +202,123 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
         if (visible) {
             refreshSwitchers();
         }
+
+        animateControlsEntrance(visible);
+    }
+
+    /**
+     * MOD: YouTube TV like controls: the bottom controls slide up while they fade in (down while they fade out),
+     * the title drops in a little. Translation only, on hardware layers: cheap on TV hardware.
+     */
+    private void animateControlsEntrance(boolean visible) {
+        View root = getView();
+        if (root == null) {
+            return;
+        }
+
+        applyControlsScrim();
+
+        View controls = root.findViewById(R.id.transport_row);
+        View title = root.findViewById(R.id.controls_card);
+        float controlsDistance = getResources().getDimension(R.dimen.player_controls_slide_distance);
+        float titleDistance = getResources().getDimension(R.dimen.player_title_slide_distance);
+
+        if (controls != null) {
+            controls.animate().cancel();
+            if (visible) {
+                controls.setTranslationY(controlsDistance);
+            }
+            controls.animate().translationY(visible ? 0 : controlsDistance)
+                    .setDuration(visible ? 250 : 200)
+                    .setInterpolator(visible ? new android.view.animation.DecelerateInterpolator(2f)
+                            : new android.view.animation.AccelerateInterpolator(1.5f))
+                    .withLayer()
+                    .start();
+        }
+
+        if (title != null) {
+            title.animate().cancel();
+            if (visible) {
+                title.setTranslationY(-titleDistance);
+            }
+            title.animate().translationY(visible ? 0 : -titleDistance)
+                    .setDuration(visible ? 250 : 200)
+                    .setInterpolator(new android.view.animation.DecelerateInterpolator(2f))
+                    .withLayer()
+                    .start();
+        }
+    }
+
+    /**
+     * MOD: YouTube TV like scrim: dark at the top, clear in the middle and tinted with the colors of the video
+     * at the bottom (behind the controls).
+     */
+    private void loadControlsScrimTint(Video video) {
+        String url = video != null ? video.getCardImageUrl() : null;
+        if (url == null || url.equals(mScrimTintUrl) || getContext() == null
+                || !ViewUtil.isCardFocusRingEnabled(getContext()) || !ViewUtil.isContextAlive(getContext())) {
+            return;
+        }
+        mScrimTintUrl = url;
+        com.bumptech.glide.Glide.with(getContext())
+                .asBitmap()
+                .load(url)
+                .override(8, 8)
+                .into(new com.bumptech.glide.request.target.CustomTarget<android.graphics.Bitmap>() {
+                    @Override
+                    public void onResourceReady(@NonNull android.graphics.Bitmap bitmap,
+                                                @androidx.annotation.Nullable com.bumptech.glide.request.transition.Transition<? super android.graphics.Bitmap> transition) {
+                        if (!url.equals(mScrimTintUrl)) {
+                            return;
+                        }
+                        long r = 0, g = 0, b = 0;
+                        int count = 0;
+                        for (int x = 0; x < bitmap.getWidth(); x++) {
+                            for (int y = bitmap.getHeight() / 2; y < bitmap.getHeight(); y++) { // lower half: behind the controls
+                                int pixel = bitmap.getPixel(x, y);
+                                r += android.graphics.Color.red(pixel);
+                                g += android.graphics.Color.green(pixel);
+                                b += android.graphics.Color.blue(pixel);
+                                count++;
+                            }
+                        }
+                        if (count == 0) {
+                            return;
+                        }
+                        // A deep, darkened version of the average color
+                        float darken = 0.32f;
+                        mScrimTintColor = android.graphics.Color.argb(0xE6,
+                                (int) (r / count * darken), (int) (g / count * darken), (int) (b / count * darken));
+                        applyControlsScrim();
+                    }
+
+                    @Override
+                    public void onLoadCleared(@androidx.annotation.Nullable android.graphics.drawable.Drawable placeholder) {
+                        // NOP
+                    }
+                });
+    }
+
+    private void applyControlsScrim() {
+        View root = getView();
+        View title = root != null ? root.findViewById(R.id.controls_card) : null;
+        if (title == null || mScrimTintColor == 0 || !(title.getParent() instanceof View)
+                || !(title.getParent().getParent() instanceof View)) {
+            return;
+        }
+        View row = (View) title.getParent().getParent();
+        Object applied = row.getTag(R.id.controls_card);
+        if (applied instanceof Integer && (Integer) applied == mScrimTintColor) {
+            return;
+        }
+        android.graphics.drawable.GradientDrawable scrim = new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[] {0x99000000, 0x00000000, mScrimTintColor});
+        if (android.os.Build.VERSION.SDK_INT >= 24) {
+            scrim.setGradientCenter(0.5f, 0.4f);
+        }
+        row.setBackground(scrim);
+        row.setTag(R.id.controls_card, mScrimTintColor);
     }
 
     private void refreshSwitchers() {
@@ -809,6 +926,8 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
 
     private androidx.leanback.widget.VerticalGridView mControlsVisibilityGrid;
     private ShortsLayout mShortsLayout;
+    private String mScrimTintUrl;
+    private int mScrimTintColor;
     private PlayerSwitchersController mSwitchers;
 
     private final class ItemViewSelectedListener implements OnItemViewSelectedListener {
@@ -937,6 +1056,8 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
         if (mShortsLayout != null) {
             mShortsLayout.setVideo(video);
         }
+
+        loadControlsScrimTint(video);
     }
 
     @Override
