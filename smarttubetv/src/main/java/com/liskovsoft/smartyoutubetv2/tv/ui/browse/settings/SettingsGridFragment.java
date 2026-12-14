@@ -1,6 +1,13 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.browse.settings;
 
 import android.os.Bundle;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ImageView;
+import android.widget.TextView;
+import androidx.core.content.ContextCompat;
+import androidx.leanback.widget.VerticalGridView;
 import android.widget.Toast;
 import androidx.annotation.Nullable;
 import androidx.leanback.widget.ArrayObjectAdapter;
@@ -35,6 +42,7 @@ public class SettingsGridFragment extends GridFragment implements SettingsSectio
     private BrowsePresenter mMainPresenter;
     private UriBackgroundManager mBackgroundManager;
     private final List<SettingsGroup> mPendingUpdates = new ArrayList<>();
+    private View mDetailsPanel;
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
@@ -65,8 +73,71 @@ public class SettingsGridFragment extends GridFragment implements SettingsSectio
         mPendingUpdates.clear();
     }
 
+    @Override
+    public void onViewCreated(View view, Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
+
+        // MOD: YouTube TV like settings: the details of the focused section on the right of the list
+        if (ViewUtil.isCardFocusRingEnabled(getContext()) && view instanceof ViewGroup) {
+            mDetailsPanel = LayoutInflater.from(view.getContext()).inflate(R.layout.settings_details_panel, (ViewGroup) view, false);
+            ((ViewGroup) view).addView(mDetailsPanel);
+            mDetailsPanel.setVisibility(View.INVISIBLE);
+            view.post(this::positionDetailsPanel);
+        }
+    }
+
+    @Override
+    public void onDestroyView() {
+        super.onDestroyView();
+        mDetailsPanel = null;
+    }
+
+    private void positionDetailsPanel() {
+        if (mDetailsPanel == null || getView() == null) {
+            return;
+        }
+
+        VerticalGridView grid = getView().findViewById(R.id.browse_grid);
+        int gridStart = grid != null ? grid.getPaddingStart() : 0;
+        int start = gridStart + getResources().getDimensionPixelSize(R.dimen.settings_row_width)
+                + getResources().getDimensionPixelSize(R.dimen.settings_details_gap);
+        mDetailsPanel.setPaddingRelative(start, 0, 0, 0);
+    }
+
+    private void showDetails(SettingsItem item) {
+        if (mDetailsPanel == null || item == null) {
+            return;
+        }
+
+        ImageView icon = mDetailsPanel.findViewById(R.id.settings_details_icon);
+        TextView title = mDetailsPanel.findViewById(R.id.settings_details_title);
+        TextView description = mDetailsPanel.findViewById(R.id.settings_details_description);
+        View content = mDetailsPanel.findViewById(R.id.settings_details_content);
+
+        if (item.imageResId > 0) {
+            icon.setImageDrawable(ContextCompat.getDrawable(mDetailsPanel.getContext(), item.imageResId));
+            icon.setVisibility(View.VISIBLE);
+        } else {
+            icon.setVisibility(View.INVISIBLE);
+        }
+        title.setText(item.title);
+        description.setText(item.description);
+        description.setVisibility(item.description != null ? View.VISIBLE : View.GONE);
+
+        if (mDetailsPanel.getVisibility() != View.VISIBLE) {
+            mDetailsPanel.setVisibility(View.VISIBLE);
+        }
+        content.setAlpha(0.4f);
+        content.animate().alpha(1f).setDuration(150).start();
+    }
+
     private void setupEventListeners() {
         setOnItemViewClickedListener(new ItemViewClickedListener());
+        setOnItemViewSelectedListener((itemViewHolder, item, rowViewHolder, row) -> {
+            if (item instanceof SettingsItem) {
+                showDetails((SettingsItem) item);
+            }
+        });
     }
 
     private void setupAdapter() {

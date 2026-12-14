@@ -770,4 +770,22 @@
         <item quantity="one">%s ثانية</item>
         <item quantity="other">%s ثانية</item>
     </plurals>
+    <!-- MOD: YouTube TV like settings details -->
+    <string name="settings_desc_accounts">سجّل الدخول، وبدّل بين الحسابات، واحمِها بكلمة مرور.</string>
+    <string name="settings_desc_remote">اربط هاتفًا لإرسال الفيديوهات إلى التلفاز والتحكم في التشغيل.</string>
+    <string name="settings_desc_language">اختر لغة التطبيق وبلد المحتوى.</string>
+    <string name="settings_desc_general">شاشة البدء والأقسام والتشغيل في الخلفية وسلوك التطبيق.</string>
+    <string name="settings_desc_main_ui">نظام الألوان وحجم البطاقات وشكل التطبيق.</string>
+    <string name="settings_desc_player">أزرار المشغّل ودقة الفيديو والسرعة وخيارات التشغيل الأخرى.</string>
+    <string name="settings_desc_afr">مطابقة معدل تحديث التلفاز ودقته مع الفيديو.</string>
+    <string name="settings_desc_subtitles">لغة الترجمة وحجمها ولونها وموضعها.</string>
+    <string name="settings_desc_search">سجل البحث ولوحة المفاتيح والبحث الصوتي.</string>
+    <string name="settings_desc_sponsorblock">تخطي المقاطع الدعائية والمقدمات وأجزاء أخرى من الفيديوهات.</string>
+    <string name="settings_desc_dearrow">استبدال العناوين والصور المضللة بأخرى من المجتمع.</string>
+    <string name="settings_desc_backup">احفظ إعداداتك وبياناتك أو استعدها من نسخة احتياطية.</string>
+    <string name="settings_desc_about">إصدار التطبيق والتحديثات والروابط.</string>
+    <!-- MOD: player switchers -->
+    <string name="switcher_video_quality">دقة الفيديو</string>
+    <string name="switcher_audio_language">لغة الصوت</string>
+    <string name="switcher_show_all">عرض الكل</string>
 </resources>

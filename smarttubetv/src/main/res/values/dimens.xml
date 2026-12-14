@@ -129,15 +129,20 @@
     <dimen name="rail_item_margin_end">16dp</dimen>
 
     <!-- MOD: YouTube TV (2025) player -->
-    <dimen name="player_button_size">52dp</dimen>
-    <dimen name="player_button_icon_size">24dp</dimen>
-    <dimen name="player_button_padding">14dp</dimen>
-    <dimen name="player_button_pill_padding">22dp</dimen>
+    <dimen name="player_button_size">46dp</dimen>
+    <dimen name="player_button_icon_size">20dp</dimen>
+    <dimen name="player_button_padding">13dp</dimen>
+    <dimen name="player_button_pill_padding">18dp</dimen>
     <dimen name="player_button_avatar_padding">4dp</dimen>
-    <dimen name="player_button_text_size">16sp</dimen>
+    <dimen name="player_button_text_size">14sp</dimen>
     <dimen name="player_button_spacing">10dp</dimen>
     <dimen name="player_button_secondary_size">40dp</dimen>
-    <dimen name="player_button_secondary_icon_size">20dp</dimen>
+    <!-- MOD: YouTube TV like play/pause: larger than the other buttons -->
+    <dimen name="player_play_button_size">58dp</dimen>
+    <dimen name="player_play_icon_size">26dp</dimen>
+    <!-- MOD: YouTube TV like video next to a side panel -->
+    <dimen name="player_fit_video_corner_radius">14dp</dimen>
+    <dimen name="player_button_secondary_icon_size">17dp</dimen>
     <dimen name="player_button_secondary_padding">10dp</dimen>
     <dimen name="player_title_text_size">24sp</dimen>
     <dimen name="player_title_resized_text_size">22sp</dimen>
@@ -194,6 +199,42 @@
     <dimen name="settings_row_text_margin">18dp</dimen>
     <dimen name="settings_row_text_size">16sp</dimen>
     <dimen name="settings_row_spacing">2dp</dimen>
+
+    <!-- MOD: YouTube TV like settings details panel -->
+    <dimen name="settings_details_gap">28dp</dimen>
+    <dimen name="settings_details_divider_margin_top">96dp</dimen>
+    <dimen name="settings_details_content_shift">48dp</dimen>
+    <dimen name="settings_details_padding">48dp</dimen>
+    <dimen name="settings_details_icon_circle">120dp</dimen>
+    <dimen name="settings_details_icon_size">56dp</dimen>
+    <dimen name="settings_details_title_margin_top">24dp</dimen>
+    <dimen name="settings_details_title_size">30sp</dimen>
+    <dimen name="settings_details_description_margin_top">12dp</dimen>
+    <dimen name="settings_details_description_size">18sp</dimen>
+    <dimen name="settings_details_description_max_width">520dp</dimen>
+
+    <!-- MOD: YouTube TV like Shorts player -->
+    <dimen name="shorts_info_width">420dp</dimen>
+    <dimen name="shorts_info_margin_bottom">120dp</dimen>
+    <dimen name="shorts_info_gap">48dp</dimen>
+    <dimen name="shorts_title_text_size">24sp</dimen>
+    <dimen name="shorts_channel_margin_top">24dp</dimen>
+    <dimen name="shorts_avatar_size">40dp</dimen>
+    <dimen name="shorts_avatar_margin_end">14dp</dimen>
+    <dimen name="shorts_channel_text_size">18sp</dimen>
+    <dimen name="shorts_details_margin_top">14dp</dimen>
+    <dimen name="shorts_details_text_size">16sp</dimen>
+
+    <!-- MOD: player switchers -->
+    <dimen name="switcher_padding">3dp</dimen>
+    <dimen name="switcher_segment_height">34dp</dimen>
+    <dimen name="switcher_segment_padding">12dp</dimen>
+    <dimen name="switcher_segment_spacing">2dp</dimen>
+    <dimen name="switcher_text_size">14sp</dimen>
+    <dimen name="switcher_icon_size">14dp</dimen>
+    <dimen name="switcher_icon_padding">5dp</dimen>
+    <dimen name="switcher_margin_start">10dp</dimen>
+    <dimen name="switcher_option_max_width">140dp</dimen>
 
     <!-- MOD: YouTube TV like channel info -->
     <dimen name="channel_info_padding_start">56dp</dimen>

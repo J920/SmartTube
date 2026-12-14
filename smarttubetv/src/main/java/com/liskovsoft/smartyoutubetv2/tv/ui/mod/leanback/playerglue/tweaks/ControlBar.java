@@ -43,6 +43,10 @@ class ControlBar extends LinearLayout {
     private int mCenterGroupEnd = -1; // exclusive
     private int mDefaultFocusIndex = -1;
     private int mGroupSpacing;
+    // MOD: YouTube TV like button groups ("clusters"): one rounded pill behind several buttons, [start, end) pairs
+    private int[] mClusters = new int[0];
+    private final android.graphics.Paint mClusterPaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+    private final android.graphics.RectF mClusterRect = new android.graphics.RectF();
 
     public ControlBar(Context context, AttributeSet attrs) {
         super(context, attrs);
@@ -87,6 +91,79 @@ class ControlBar extends LinearLayout {
      * MOD: YouTube TV like layout. Children [start, end) are centered in the bar, the children after them
      * are pushed to the end of the bar. Pass start = -1 to use the regular layout.
      */
+    /**
+     * MOD: YouTube TV like button groups. Each pair [start, end) of child indexes shares one rounded pill,
+     * the buttons inside it have no gaps and no own background until focused.
+     */
+    void setClusters(int[] clusters) {
+        if (java.util.Arrays.equals(mClusters, clusters)) {
+            return;
+        }
+        mClusters = clusters != null ? clusters : new int[0];
+        requestLayout();
+        invalidate();
+    }
+
+    private int clusterStart(int index) {
+        for (int i = 0; i + 1 < mClusters.length; i += 2) {
+            if (index >= mClusters[i] && index < mClusters[i + 1]) {
+                return mClusters[i];
+            }
+        }
+        return -1;
+    }
+
+    private boolean isInsideCluster(int index) {
+        int start = clusterStart(index);
+        return start >= 0 && index > start;
+    }
+
+    private void applyClusterBackgrounds() {
+        for (int i = 0; i < getChildCount(); i++) {
+            View child = getChildAt(i);
+            boolean clustered = clusterStart(i) >= 0;
+            Object state = child.getTag(com.liskovsoft.smartyoutubetv2.tv.R.id.control_bar);
+            if (state == null && !clustered) {
+                continue; // never changed
+            }
+            if (state != null && (Boolean) state == clustered) {
+                continue;
+            }
+            child.setBackgroundResource(clustered ?
+                    com.liskovsoft.smartyoutubetv2.tv.R.drawable.player_button_background_clustered :
+                    com.liskovsoft.smartyoutubetv2.tv.R.drawable.player_button_background);
+            child.setTag(com.liskovsoft.smartyoutubetv2.tv.R.id.control_bar, clustered);
+        }
+    }
+
+    @Override
+    protected void dispatchDraw(android.graphics.Canvas canvas) {
+        if (mClusters.length > 0) {
+            mClusterPaint.setColor(androidx.core.content.ContextCompat.getColor(getContext(),
+                    com.liskovsoft.smartyoutubetv2.tv.R.color.yt_player_button));
+            for (int i = 0; i + 1 < mClusters.length; i += 2) {
+                View first = null;
+                View last = null;
+                for (int j = mClusters[i]; j < mClusters[i + 1] && j < getChildCount(); j++) {
+                    View child = getChildAt(j);
+                    if (child.getVisibility() == VISIBLE) {
+                        if (first == null) {
+                            first = child;
+                        }
+                        last = child;
+                    }
+                }
+                if (first != null) {
+                    mClusterRect.set(first.getLeft(), Math.min(first.getTop(), last.getTop()),
+                            last.getRight(), Math.max(first.getBottom(), last.getBottom()));
+                    float radius = mClusterRect.height() / 2;
+                    canvas.drawRoundRect(mClusterRect, radius, radius, mClusterPaint);
+                }
+            }
+        }
+        super.dispatchDraw(canvas);
+    }
+
     void setGroups(int centerStart, int centerEnd, int defaultFocusIndex, int groupSpacing) {
         if (mCenterGroupStart == centerStart && mCenterGroupEnd == centerEnd
                 && mDefaultFocusIndex == defaultFocusIndex && mGroupSpacing == groupSpacing) {
@@ -160,6 +237,16 @@ class ControlBar extends LinearLayout {
             return;
         }
 
+        // MOD: buttons in one group sit side by side
+        if (mClusters.length > 0) {
+            for (int i = 0; i < getChildCount(); i++) {
+                LayoutParams lp = (LayoutParams) getChildAt(i).getLayoutParams();
+                if (isInsideCluster(i)) {
+                    lp.setMarginStart(0);
+                }
+            }
+            applyClusterBackgrounds();
+        }
         super.onMeasure(widthMeasureSpec, heightMeasureSpec);
         if (mChildMarginFromCenter <= 0) {
             return;
@@ -189,8 +276,9 @@ class ControlBar extends LinearLayout {
         for (int i = 0; i < count; i++) {
             // NOTE: change the params in place, setLayoutParams() would request another layout pass
             LayoutParams lp = (LayoutParams) getChildAt(i).getLayoutParams();
-            lp.setMarginStart(i == 0 ? 0 : mGroupSpacing);
+            lp.setMarginStart(i == 0 || isInsideCluster(i) ? 0 : mGroupSpacing);
         }
+        applyClusterBackgrounds();
         super.onMeasure(MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED), heightMeasureSpec);
 
         int totalWidth = MeasureSpec.getSize(widthMeasureSpec) - getPaddingStart() - getPaddingEnd();

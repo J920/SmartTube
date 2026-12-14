@@ -25,6 +25,7 @@ import java.util.List;
 public abstract class MaxControlsVideoPlayerGlue<T extends PlayerAdapter>
         extends PlaybackTransportControlGlue<T> implements TopEdgeFocusListener, PlayerView {
     private String mQualityInfo;
+    private Runnable mOnQualityInfoChanged;
     private Video mVideo;
     private LiveStateProvider mLiveStateProvider;
     private WeakReference<PlaybackTransportRowPresenter.ViewHolder> mTransportViewHolder;
@@ -129,6 +130,15 @@ public abstract class MaxControlsVideoPlayerGlue<T extends PlayerAdapter>
         if (getTransportViewHolder() != null) {
             getTransportViewHolder().setQualityInfo(info);
         }
+
+        // MOD: the tracks changed (player switchers follow them)
+        if (mOnQualityInfoChanged != null) {
+            mOnQualityInfoChanged.run();
+        }
+    }
+
+    public void setOnQualityInfoChanged(Runnable listener) {
+        mOnQualityInfoChanged = listener;
     }
 
     @Override

@@ -68,6 +68,8 @@ import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerTweaksData;
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
 import com.liskovsoft.smartyoutubetv2.tv.R;
+import com.liskovsoft.smartyoutubetv2.tv.ui.playback.other.ShortsLayout;
+import com.liskovsoft.smartyoutubetv2.tv.ui.playback.other.PlayerSwitchersController;
 import com.liskovsoft.smartyoutubetv2.tv.adapter.VideoGroupObjectAdapter;
 import com.liskovsoft.smartyoutubetv2.tv.presenter.CustomListRowPresenter;
 import com.liskovsoft.smartyoutubetv2.tv.presenter.ShortsCardPresenter;
@@ -173,7 +175,43 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
         // ProgressBar.setRootView already called at this moment.
         ProgressBarManager.setup(getProgressBarManager(), (ViewGroup) root);
 
+        mShortsLayout = new ShortsLayout(root);
+        mSwitchers = new PlayerSwitchersController(root.getContext(), this);
+        mSwitchers.setRoot(root);
+
         return root;
+    }
+
+    @Override
+    protected void onVideoSizeChanged(int width, int height) {
+        super.onVideoSizeChanged(width, height);
+
+        if (mShortsLayout != null && width > 0 && height > 0) {
+            mShortsLayout.setVideoAspect((float) width / height);
+        }
+    }
+
+    @Override
+    protected void onControlsOverlayVisibilityChanged(boolean visible) {
+        super.onControlsOverlayVisibilityChanged(visible);
+
+        if (mShortsLayout != null) {
+            mShortsLayout.setControlsVisible(visible);
+        }
+
+        if (visible) {
+            refreshSwitchers();
+        }
+    }
+
+    private void refreshSwitchers() {
+        if (mSwitchers != null && getView() != null) {
+            getView().post(() -> {
+                if (mSwitchers != null) {
+                    mSwitchers.refresh();
+                }
+            });
+        }
     }
 
     @Override
@@ -494,6 +532,7 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
 
         OnActionClickedListener playerActionListener = new PlayerActionListener();
         mPlayerGlue = new VideoPlayerGlue(getContext(), playerAdapter, playerActionListener); // NOTE: possible context memory leak
+        mPlayerGlue.setOnQualityInfoChanged(this::refreshSwitchers);
         mPlayerGlue.setHost(new SurfacePlaybackFragmentGlueHost(this));
         mPlayerGlue.setSeekEnabled(true);
         // Static sabr timeline doesn't know the live stream state. Ask the controller when needed (like dash does)
@@ -769,6 +808,8 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
     }
 
     private androidx.leanback.widget.VerticalGridView mControlsVisibilityGrid;
+    private ShortsLayout mShortsLayout;
+    private PlayerSwitchersController mSwitchers;
 
     private final class ItemViewSelectedListener implements OnItemViewSelectedListener {
         @Override
@@ -891,6 +932,10 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
             mPlayerGlue.setTitle(video.getTitleFull() != null ? video.getTitleFull() : "...");
             mPlayerGlue.setSubtitle(video.getSecondTitleFull() != null ? createSubtitle(video) : "...");
             mPlayerGlue.setVideo(video);
+        }
+
+        if (mShortsLayout != null) {
+            mShortsLayout.setVideo(video);
         }
     }
 
@@ -1375,6 +1420,10 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
     public void setChannelIcon(String iconUrl) {
         if (mPlayerGlue != null) {
             mPlayerGlue.setChannelIcon(iconUrl);
+        }
+
+        if (mShortsLayout != null) {
+            mShortsLayout.setChannelIcon(iconUrl);
         }
     }
 

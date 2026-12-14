@@ -11,6 +11,24 @@
         android:layout_height="match_parent"
         tools:ignore="UnusedAttribute, RtlHardcoded">
 
+    <!-- MOD: YouTube TV like Shorts: a blurred, darkened thumbnail around vertical videos -->
+    <FrameLayout
+        android:id="@+id/shorts_backdrop_frame"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone">
+        <ImageView
+            android:id="@+id/shorts_backdrop"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="centerCrop"
+            android:contentDescription="@null" />
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@color/shorts_backdrop_scrim" />
+    </FrameLayout>
+
     <!-- Original place for VideoSurfaceView -->
 
     <!-- Add subtitle view. Hides all views behind them. Should be placed at the top. -->
@@ -106,6 +124,9 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:layout="@layout/youtube_overlay"/>
+
+    <!-- MOD: YouTube TV like Shorts info (title, channel) -->
+    <include layout="@layout/shorts_info" />
 
     <androidx.leanback.widget.NonOverlappingFrameLayout
         android:id="@+id/playback_fragment_background"

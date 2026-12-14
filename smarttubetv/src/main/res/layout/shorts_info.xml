@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MOD: YouTube TV like Shorts: title and channel on the right of the vertical video -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/shorts_info"
+    android:layout_width="@dimen/shorts_info_width"
+    android:layout_height="wrap_content"
+    android:layout_gravity="bottom|start"
+    android:layout_marginBottom="@dimen/shorts_info_margin_bottom"
+    android:orientation="vertical"
+    android:visibility="gone">
+
+    <TextView
+        android:id="@+id/shorts_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:maxLines="3"
+        android:ellipsize="end"
+        android:fontFamily="sans-serif-medium"
+        android:textStyle="bold"
+        android:textColor="@color/yt_text_primary"
+        android:textSize="@dimen/shorts_title_text_size"
+        android:shadowColor="#80000000"
+        android:shadowRadius="4" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/shorts_channel_margin_top"
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+        <ImageView
+            android:id="@+id/shorts_channel_avatar"
+            android:layout_width="@dimen/shorts_avatar_size"
+            android:layout_height="@dimen/shorts_avatar_size"
+            android:layout_marginEnd="@dimen/shorts_avatar_margin_end"
+            android:scaleType="centerCrop"
+            android:visibility="gone"
+            android:contentDescription="@null" />
+        <TextView
+            android:id="@+id/shorts_channel_name"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="wrap_content"
+            android:singleLine="true"
+            android:ellipsize="end"
+            android:fontFamily="sans-serif-medium"
+            android:textColor="@color/yt_text_primary"
+            android:textSize="@dimen/shorts_channel_text_size" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/shorts_details"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/shorts_details_margin_top"
+        android:maxLines="2"
+        android:ellipsize="end"
+        android:textColor="@color/yt_text_secondary"
+        android:textSize="@dimen/shorts_details_text_size" />
+</LinearLayout>

@@ -173,6 +173,20 @@ public class ViewUtil {
         return true;
     }
 
+    /**
+     * MOD: Glide refuses destroyed activities.
+     */
+    public static boolean isContextAlive(android.content.Context context) {
+        while (context instanceof android.content.ContextWrapper) {
+            if (context instanceof android.app.Activity) {
+                android.app.Activity activity = (android.app.Activity) context;
+                return !activity.isFinishing() && (android.os.Build.VERSION.SDK_INT < 17 || !activity.isDestroyed());
+            }
+            context = ((android.content.ContextWrapper) context).getBaseContext();
+        }
+        return context != null;
+    }
+
     public static RequestOptions glideOptions() {
         return new RequestOptions()
                 .diskCacheStrategy(DiskCacheStrategy.NONE) // ensure start animation from beginning

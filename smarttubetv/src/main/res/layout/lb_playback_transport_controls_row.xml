@@ -182,15 +182,45 @@
             android:layoutDirection="ltr"
             tools:ignore="RtlHardcoded" />
 
-        <!-- SmartTube extras -->
-        <FrameLayout
-            android:id="@+id/secondary_controls_dock"
-            android:layout_width="wrap_content"
+        <!-- SmartTube extras, then the switchers (video quality, audio language) -->
+        <LinearLayout
+            android:id="@+id/secondary_row"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_gravity="center_horizontal"
             android:layout_marginTop="@dimen/player_secondary_controls_margin_top"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:clipChildren="false"
+            android:clipToPadding="false"
             android:layoutDirection="ltr"
-            tools:ignore="RtlHardcoded" />
+            tools:ignore="RtlHardcoded">
+
+            <FrameLayout
+                android:id="@+id/secondary_controls_dock"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layoutDirection="ltr" />
+
+            <View
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <com.liskovsoft.smartyoutubetv2.tv.ui.widgets.switcher.SegmentedSwitcherView
+                android:id="@+id/quality_switcher"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/switcher_margin_start"
+                android:visibility="gone" />
+
+            <com.liskovsoft.smartyoutubetv2.tv.ui.widgets.switcher.SegmentedSwitcherView
+                android:id="@+id/language_switcher"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/switcher_margin_start"
+                android:visibility="gone" />
+        </LinearLayout>
 
     </com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.playerglue.tweaks.PlaybackTransportRowView>
 </com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.playerglue.tweaks.FullScreenRowLayout>

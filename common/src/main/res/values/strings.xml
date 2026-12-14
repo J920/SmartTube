@@ -770,4 +770,22 @@
         <item quantity="one">%s second</item>
         <item quantity="other">%s seconds</item>
     </plurals>
+    <!-- MOD: YouTube TV like settings details -->
+    <string name="settings_desc_accounts">Sign in, switch between accounts and protect them with a password.</string>
+    <string name="settings_desc_remote">Link a phone to send videos to the TV and control playback.</string>
+    <string name="settings_desc_language">Choose the app language and the country of the content.</string>
+    <string name="settings_desc_general">Start screen, sections, background playback and other app behaviour.</string>
+    <string name="settings_desc_main_ui">Color scheme, card size and the look of the app.</string>
+    <string name="settings_desc_player">Player buttons, video quality, speed and other playback options.</string>
+    <string name="settings_desc_afr">Match the refresh rate and resolution of the TV to the video.</string>
+    <string name="settings_desc_subtitles">Subtitle language, size, color and position.</string>
+    <string name="settings_desc_search">Search history, keyboard and voice search options.</string>
+    <string name="settings_desc_sponsorblock">Skip sponsored segments, intros and other parts of videos.</string>
+    <string name="settings_desc_dearrow">Replace clickbait titles and thumbnails with community ones.</string>
+    <string name="settings_desc_backup">Save your settings and data, or restore them from a backup.</string>
+    <string name="settings_desc_about">App version, updates and links.</string>
+    <!-- MOD: player switchers -->
+    <string name="switcher_video_quality">Video quality</string>
+    <string name="switcher_audio_language">Audio language</string>
+    <string name="switcher_show_all">Show all</string>
 </resources>

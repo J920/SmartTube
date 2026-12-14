@@ -375,7 +375,7 @@ public abstract class BasePlayerController implements PlayerEventListener {
         return null;
     }
 
-    protected void fitVideoIntoDialog() {
+    public void fitVideoIntoDialog() {
         if (getPlayer() == null) {
             return;
         }

@@ -54,6 +54,11 @@
     <color name="yt_red_secondary">#80FFFFFF</color>
     <color name="yt_text_primary">#F1F1F1</color>
     <color name="yt_text_secondary">#AAAAAA</color>
+    <color name="yt_divider">#33FFFFFF</color>
+    <color name="shorts_backdrop_scrim">#A6000000</color>
+    <color name="switcher_container">@color/yt_player_button</color>
+    <color name="switcher_segment_selected">#40FFFFFF</color>
+    <color name="switcher_segment_idle">#C4C4C4</color>
     <color name="yt_focus_ring">#FFFFFF</color>
     <color name="yt_rail_pill">#F1F1F1</color>
     <color name="yt_rail_pill_content">#0F0F0F</color>

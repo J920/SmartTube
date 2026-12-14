@@ -185,12 +185,41 @@ class ControlBarPresenter extends Presenter {
                 }
             }
 
+            int count = Math.min(adapterSize, MAX_CONTROLS);
             if (start >= 0) {
                 mControlBar.setChildMarginFromCenter(0);
                 mControlBar.setGroups(start, end, playIndex >= 0 ? playIndex : start,
                         mControlBar.getResources().getDimensionPixelSize(com.liskovsoft.smartyoutubetv2.tv.R.dimen.player_button_spacing));
+                // MOD: YouTube TV like right side: [like, dislike, comments, save] [captions, settings]
+                int settingsStart = count;
+                for (int i = end; i < count; i++) {
+                    Object item = adapter.get(i);
+                    long id = item instanceof Action ? ((Action) item).getId() : -1;
+                    if (id == com.liskovsoft.smartyoutubetv2.tv.R.id.lb_control_closed_captioning
+                            || id == com.liskovsoft.smartyoutubetv2.tv.R.id.lb_control_high_quality) {
+                        settingsStart = i;
+                        break;
+                    }
+                }
+                java.util.List<Integer> clusters = new java.util.ArrayList<>();
+                if (settingsStart - end > 1) {
+                    clusters.add(end);
+                    clusters.add(settingsStart);
+                }
+                if (count - settingsStart > 1) {
+                    clusters.add(settingsStart);
+                    clusters.add(count);
+                }
+                int[] result = new int[clusters.size()];
+                for (int i = 0; i < result.length; i++) {
+                    result[i] = clusters.get(i);
+                }
+                mControlBar.setClusters(result);
             } else {
                 mControlBar.setGroups(-1, -1, -1, 0);
+                mControlBar.setChildMarginFromCenter(0);
+                // MOD: the SmartTube extras (second row) share one pill
+                mControlBar.setClusters(count > 1 ? new int[] {0, count} : new int[0]);
             }
         }
 

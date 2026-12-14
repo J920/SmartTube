@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MOD: YouTube TV like settings: details of the focused section, right of the list -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/settings_details_panel"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:focusable="false">
+
+    <View
+        android:id="@+id/settings_details_divider"
+        android:layout_width="1dp"
+        android:layout_height="match_parent"
+        android:layout_marginTop="@dimen/settings_details_divider_margin_top"
+        android:background="@color/yt_divider" />
+
+    <LinearLayout
+        android:id="@+id/settings_details_content"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_vertical"
+        android:layout_marginTop="@dimen/settings_details_content_shift"
+        android:orientation="vertical"
+        android:gravity="center_horizontal"
+        android:paddingStart="@dimen/settings_details_padding"
+        android:paddingEnd="@dimen/settings_details_padding">
+
+        <FrameLayout
+            android:layout_width="@dimen/settings_details_icon_circle"
+            android:layout_height="@dimen/settings_details_icon_circle"
+            android:background="@drawable/settings_details_icon_background">
+            <ImageView
+                android:id="@+id/settings_details_icon"
+                android:layout_width="@dimen/settings_details_icon_size"
+                android:layout_height="@dimen/settings_details_icon_size"
+                android:layout_gravity="center"
+                android:scaleType="fitCenter"
+                android:tint="@color/yt_text_primary"
+                android:contentDescription="@null" />
+        </FrameLayout>
+
+        <TextView
+            android:id="@+id/settings_details_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/settings_details_title_margin_top"
+            android:gravity="center"
+            android:fontFamily="sans-serif-medium"
+            android:textStyle="bold"
+            android:textColor="@color/yt_text_primary"
+            android:textSize="@dimen/settings_details_title_size" />
+
+        <TextView
+            android:id="@+id/settings_details_description"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/settings_details_description_margin_top"
+            android:maxWidth="@dimen/settings_details_description_max_width"
+            android:gravity="center"
+            android:lineSpacingMultiplier="1.15"
+            android:textColor="@color/yt_text_secondary"
+            android:textSize="@dimen/settings_details_description_size" />
+    </LinearLayout>
+</FrameLayout>

@@ -140,6 +140,7 @@ public class ControlButtonPresenterSelector extends PresenterSelector {
             ImageViewCompat.setImageTintList(vh.mIcon, isAvatar ? null :
                     ContextCompat.getColorStateList(vh.view.getContext(), com.liskovsoft.smartyoutubetv2.tv.R.color.player_button_content));
             setIconSize(vh, isAvatar);
+            setPlayButtonSize(vh, action instanceof PlaybackControlsRow.PlayPauseAction);
             if (isAvatar) {
                 setHorizontalPadding(vh.view, com.liskovsoft.smartyoutubetv2.tv.R.dimen.player_button_avatar_padding);
             }
@@ -171,6 +172,37 @@ public class ControlButtonPresenterSelector extends PresenterSelector {
                         com.liskovsoft.smartyoutubetv2.tv.R.string.player_subscribed : com.liskovsoft.smartyoutubetv2.tv.R.string.player_subscribe);
             }
             return null;
+        }
+
+        /**
+         * MOD: YouTube TV like play/pause: larger than the other buttons.
+         */
+        private static void setPlayButtonSize(ActionViewHolder vh, boolean isPlay) {
+            ViewGroup.LayoutParams lp = vh.view.getLayoutParams();
+            if (lp == null) {
+                return;
+            }
+            if (vh.view.getTag(com.liskovsoft.smartyoutubetv2.tv.R.id.label) == null) {
+                vh.view.setTag(com.liskovsoft.smartyoutubetv2.tv.R.id.label, new int[] {lp.height, vh.view.getMinimumWidth()});
+            }
+            int[] original = (int[]) vh.view.getTag(com.liskovsoft.smartyoutubetv2.tv.R.id.label);
+            android.content.res.Resources res = vh.view.getResources();
+            int size = isPlay ? res.getDimensionPixelSize(com.liskovsoft.smartyoutubetv2.tv.R.dimen.player_play_button_size) : original[0];
+            int minWidth = isPlay ? size : original[1];
+            if (lp.height != size) {
+                lp.height = size;
+                vh.view.setLayoutParams(lp);
+            }
+            vh.view.setMinimumWidth(minWidth);
+            if (isPlay) {
+                ViewGroup.LayoutParams iconLp = vh.mIcon.getLayoutParams();
+                int iconSize = res.getDimensionPixelSize(com.liskovsoft.smartyoutubetv2.tv.R.dimen.player_play_icon_size);
+                if (iconLp != null && iconLp.width != iconSize) {
+                    iconLp.width = iconSize;
+                    iconLp.height = iconSize;
+                    vh.mIcon.setLayoutParams(iconLp);
+                }
+            }
         }
 
         private static void setIconSize(ActionViewHolder vh, boolean isAvatar) {
