@@ -1,5 +1,6 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.playback;
 
+import com.liskovsoft.smartyoutubetv2.tv.util.ViewUtil;
 import android.media.session.PlaybackState;
 import android.os.Build.VERSION;
 import android.os.Bundle;
@@ -727,6 +728,8 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
             }
         };
         mRowPresenter.enableChildRoundedCorners(getMainUIData().isUiTweakEnabled(MainUIData.UI_TWEAK_ROUNDED_CORNERS));
+        // MOD: YouTube TV like cards have no box under the text, so the shadow would show as one
+        mRowPresenter.setShadowEnabled(!ViewUtil.isCardFocusRingEnabled(getContext()));
 
         mCardPresenter = new VideoCardPresenter();
         mShortsPresenter = new ShortsCardPresenter();

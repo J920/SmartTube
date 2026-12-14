@@ -13,6 +13,7 @@
  */
 package com.liskovsoft.smartyoutubetv2.tv.ui.mod.fragments;
 
+import com.liskovsoft.smartyoutubetv2.tv.util.ViewUtil;
 import android.graphics.Paint;
 import android.graphics.Paint.FontMetricsInt;
 import android.graphics.PixelFormat;
@@ -189,6 +190,9 @@ public class ErrorSupportFragment extends BrandedSupportFragment {
         if (mErrorFrame != null) {
             if (mBackgroundDrawable != null) {
                 mErrorFrame.setBackground(mBackgroundDrawable);
+            } else if (!mIsBackgroundTranslucent && ViewUtil.isCardFocusRingEnabled(mErrorFrame.getContext())) {
+                // MOD: YouTube TV scheme: the error page blends with the page background
+                mErrorFrame.setBackgroundColor(mErrorFrame.getResources().getColor(com.liskovsoft.smartyoutubetv2.tv.R.color.yt_background));
             } else {
                 mErrorFrame.setBackgroundColor(mErrorFrame.getResources().getColor(
                         mIsBackgroundTranslucent

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- MOD: YouTube TV like motion -->
+    <!-- Navigation rail expand/collapse. Origin: 250 -->
+    <integer name="lb_browse_headers_transition_duration">220</integer>
+    <!-- Origin: 150 -->
+    <integer name="lb_browse_headers_transition_delay">0</integer>
+    <!-- Cross fade of the rail item pill -->
+    <integer name="rail_item_fade_duration">120</integer>
+</resources>

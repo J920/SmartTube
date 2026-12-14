@@ -281,4 +281,16 @@ public class ViewUtil {
         int paddingExtra = (int) (4 * textView.getResources().getDisplayMetrics().density);
         textView.setPadding(textView.getPaddingLeft(), paddingExtra, textView.getPaddingRight(), paddingExtra);
     }
+
+    /**
+     * MOD: the color scheme draws YouTube TV like video cards (rounded thumbnail + focus ring, text without a box)
+     */
+    public static boolean isCardFocusRingEnabled(android.content.Context context) {
+        if (context == null) {
+            return false;
+        }
+        android.util.TypedValue value = new android.util.TypedValue();
+        return context.getTheme().resolveAttribute(com.liskovsoft.smartyoutubetv2.tv.R.attr.cardFocusRingEnabled, value, true)
+                && value.type == android.util.TypedValue.TYPE_INT_BOOLEAN && value.data != 0;
+    }
 }

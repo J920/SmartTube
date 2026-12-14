@@ -39,6 +39,8 @@ public class VideoCardPresenter extends LongClickPresenter {
     private int mDefaultTextColor = -1;
     private int mSelectedBackgroundColor = -1;
     private int mSelectedTextColor = -1;
+    private int mSecondaryTextColor = -1;
+    private boolean mIsFocusRingEnabled;
     private int mCardPreviewType;
     private int mThumbQuality;
     private int mWidth;
@@ -48,14 +50,23 @@ public class VideoCardPresenter extends LongClickPresenter {
     public ViewHolder onCreateViewHolder(ViewGroup parent) {
         Context context = parent.getContext();
 
-        mDefaultBackgroundColor =
-            ContextCompat.getColor(context, Helpers.getThemeAttr(context, R.attr.cardDefaultBackground));
+        mIsFocusRingEnabled = ViewUtil.isCardFocusRingEnabled(context);
+
+        if (mIsFocusRingEnabled) {
+            // MOD: YouTube TV like card: the text sits on the page background, the focus is a ring around the thumbnail
+            mDefaultBackgroundColor = ContextCompat.getColor(context, R.color.yt_transparent);
+            mSelectedBackgroundColor = mDefaultBackgroundColor;
+        } else {
+            mDefaultBackgroundColor =
+                    ContextCompat.getColor(context, Helpers.getThemeAttr(context, R.attr.cardDefaultBackground));
+            mSelectedBackgroundColor =
+                    ContextCompat.getColor(context, Helpers.getThemeAttr(context, R.attr.cardSelectedBackground));
+        }
         mDefaultTextColor =
-                ContextCompat.getColor(context, R.color.card_default_text);
-        mSelectedBackgroundColor =
-                ContextCompat.getColor(context, Helpers.getThemeAttr(context, R.attr.cardSelectedBackground));
+                ContextCompat.getColor(context, getThemeColorRes(context, R.attr.cardDefaultTextColor, R.color.card_default_text));
         mSelectedTextColor =
-                ContextCompat.getColor(context, R.color.card_selected_text_grey);
+                ContextCompat.getColor(context, getThemeColorRes(context, R.attr.cardSelectedTextColor, R.color.card_selected_text_grey));
+        mSecondaryTextColor = ContextCompat.getColor(context, R.color.yt_text_secondary);
 
         mCardPreviewType = getCardPreviewType(context);
         mThumbQuality = getThumbQuality(context);
@@ -88,6 +99,9 @@ public class VideoCardPresenter extends LongClickPresenter {
         //if (VERSION.SDK_INT >= 23 && MainUIData.instance(context).isUiTweakEnabled(MainUIData.UI_TWEAK_ROUNDED_CORNERS)) {
         //    cardView.setForeground(ContextCompat.getDrawable(context, R.drawable.lb_card_outline));
         //}
+        if (mIsFocusRingEnabled) {
+            cardView.setThumbnailCornerRadius(context.getResources().getDimension(R.dimen.card_thumbnail_corner_radius));
+        }
         updateCardBackgroundColor(cardView, false);
         return new ViewHolder(cardView);
     }
@@ -112,8 +126,17 @@ public class VideoCardPresenter extends LongClickPresenter {
         }
         TextView contentText = view.findViewById(R.id.content_text);
         if (contentText != null) {
-            contentText.setTextColor(textColor);
+            contentText.setTextColor(mIsFocusRingEnabled ? mSecondaryTextColor : textColor);
         }
+
+        if (mIsFocusRingEnabled) {
+            view.setFocusRingVisible(selected);
+        }
+    }
+
+    private static int getThemeColorRes(Context context, int attr, int fallbackResId) {
+        int resId = Helpers.getThemeAttr(context, attr);
+        return resId != 0 ? resId : fallbackResId;
     }
 
     @Override

@@ -158,6 +158,18 @@ public class MarqueeTextViewCompat extends TextView {
         }
     }
 
+    /**
+     * MOD: the inner text view isn't attached, so pass on the state color (e.g. dark label on the focused rail pill)
+     */
+    @Override
+    protected void drawableStateChanged() {
+        super.drawableStateChanged();
+        if (mTextView != null && mTextView.getCurrentTextColor() != getCurrentTextColor()) {
+            mTextView.setTextColor(getCurrentTextColor());
+            invalidate();
+        }
+    }
+
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
         super.onMeasure(widthMeasureSpec, heightMeasureSpec);

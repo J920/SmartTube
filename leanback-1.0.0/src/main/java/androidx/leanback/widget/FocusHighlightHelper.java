@@ -66,7 +66,8 @@ public class FocusHighlightHelper {
         private float mFocusLevelStart;
         private float mFocusLevelDelta;
         private final TimeAnimator mAnimator = new TimeAnimator();
-        private final Interpolator mInterpolator = new AccelerateDecelerateInterpolator();
+        // MOD: YouTube TV like focus motion: quick start, soft landing
+        private final Interpolator mInterpolator = new android.view.animation.DecelerateInterpolator(1.8f);
         private final ColorOverlayDimmer mDimmer;
 
         void animateFocus(boolean select, boolean immediate) {
@@ -144,7 +145,7 @@ public class FocusHighlightHelper {
     }
 
     static class BrowseItemFocusHighlight implements FocusHighlightHandler {
-        private static final int DURATION_MS = 150;
+        private static final int DURATION_MS = 180; // MOD: was 150
 
         private int mScaleIndex;
         private final boolean mUseDimmer;

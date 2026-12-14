@@ -10,6 +10,7 @@ import android.widget.ImageView;
 import android.widget.TextView;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
+import androidx.core.widget.ImageViewCompat;
 import androidx.leanback.widget.HeaderItem;
 import androidx.leanback.widget.ListRow;
 import androidx.leanback.widget.PageRow;
@@ -39,7 +40,7 @@ public class IconHeaderItemPresenter extends RowHeaderPresenter {
     @Override
     public ViewHolder onCreateViewHolder(ViewGroup viewGroup) {
         mUnselectedAlpha = viewGroup.getResources()
-                .getFraction(R.fraction.lb_browse_header_unselect_alpha, 1, 1);
+                .getFraction(R.fraction.rail_item_unselect_alpha, 1, 1); // MOD: was lb_browse_header_unselect_alpha
         LayoutInflater inflater = (LayoutInflater) viewGroup.getContext()
                 .getSystemService(Context.LAYOUT_INFLATER_SERVICE);
         mDefaultIcon = new ColorDrawable(ContextCompat.getColor(viewGroup.getContext(), R.color.lb_grey));
@@ -65,6 +66,10 @@ public class IconHeaderItemPresenter extends RowHeaderPresenter {
 
         ImageView iconView = rootView.findViewById(R.id.header_icon);
         if (iconView != null) {
+            // MOD: app icons follow the rail item state (dark on the white focus pill), remote images keep their colors
+            ImageViewCompat.setImageTintList(iconView, mIconUrl == null && mResId > 0 ?
+                    ContextCompat.getColorStateList(rootView.getContext(), R.color.rail_item_content) : null);
+
             if (mIconUrl != null) {
                 Glide.with(rootView.getContext())
                         .load(mIconUrl)
@@ -94,8 +99,10 @@ public class IconHeaderItemPresenter extends RowHeaderPresenter {
     // mUnselectAlpha, and also assumes the xml inflation will return a RowHeaderView.
     @Override
     protected void onSelectLevelChanged(RowHeaderPresenter.ViewHolder holder) {
-        holder.view.setAlpha(mUnselectedAlpha + holder.getSelectLevel() *
-                (1.0f - mUnselectedAlpha));
+        // MOD: the current section stays highlighted in the collapsed rail
+        float baseAlpha = holder.view.isActivated() ? 1.0f : mUnselectedAlpha;
+        holder.view.setAlpha(baseAlpha + holder.getSelectLevel() *
+                (1.0f - baseAlpha));
     }
 
     private final RequestListener<Drawable> mErrorListener = new RequestListener<Drawable>() {

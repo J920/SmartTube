@@ -722,8 +722,13 @@ public class BrowseSupportFragment extends BaseSupportFragment {
     boolean mHeadersBackStackEnabled = true;
     String mWithHeadersBackStackName;
     boolean mShowingHeaders = true;
+    private static final float HEADERS_RAIL_CONTENT_DIM_ALPHA = 0.35f;
     boolean mCanShowHeaders = true;
     private int mContainerListMarginStart;
+    // MOD: YouTube TV like navigation rail. When > 0 the collapsed headers stay on screen as a narrow
+    // icon rail and the expanded headers slide over the content instead of pushing it aside.
+    private int mHeadersRailWidth;
+    private int mHeadersFullWidth;
     private int mContainerListAlignTop;
     private boolean mMainFragmentScaleEnabled = true;
     OnItemViewSelectedListener mExternalOnItemViewSelectedListener;
@@ -1190,6 +1195,11 @@ public class BrowseSupportFragment extends BaseSupportFragment {
                 .getDimensionPixelSize(R.dimen.lb_browse_rows_margin_top));
         ta.recycle();
 
+        mHeadersRailWidth = context.getResources().getDimensionPixelSize(R.dimen.lb_browse_headers_rail_width);
+        // the expanded rail also shows the scrim that fades it into the content
+        mHeadersFullWidth = context.getResources().getDimensionPixelSize(R.dimen.lb_browse_headers_width)
+                + context.getResources().getDimensionPixelSize(R.dimen.lb_browse_headers_rail_scrim_width);
+
         readArguments(getArguments());
 
         if (mCanShowHeaders) {
@@ -1295,6 +1305,12 @@ public class BrowseSupportFragment extends BaseSupportFragment {
         mBrowseFrame.setOnFocusSearchListener(mOnFocusSearchListener);
 
         installTitleView(inflater, mBrowseFrame, savedInstanceState);
+        if (isHeadersRailEnabled() && getTitleView() != null) {
+            // MOD: the title row (search, accounts...) starts after the collapsed rail
+            View titleView = getTitleView();
+            titleView.setPaddingRelative(titleView.getPaddingStart() + mHeadersRailWidth,
+                    titleView.getPaddingTop(), titleView.getPaddingEnd(), titleView.getPaddingBottom());
+        }
 
         mScaleFrameLayout = (ScaleFrameLayout) root.findViewById(R.id.scale_frame);
         mScaleFrameLayout.setPivotX(0);
@@ -1451,8 +1467,21 @@ public class BrowseSupportFragment extends BaseSupportFragment {
         View containerList;
         containerList = mHeadersSupportFragment.getView();
         lp = (MarginLayoutParams) containerList.getLayoutParams();
-        lp.setMarginStart(onScreen ? 0 : -mContainerListMarginStart);
+        if (isHeadersRailEnabled()) {
+            // MOD: collapsed headers become a narrow icon rail
+            lp.setMarginStart(0);
+            lp.width = onScreen ? mHeadersFullWidth : mHeadersRailWidth;
+        } else {
+            lp.setMarginStart(onScreen ? 0 : -mContainerListMarginStart);
+        }
         containerList.setLayoutParams(lp);
+    }
+
+    /**
+     * MOD: YouTube TV like navigation rail is active.
+     */
+    boolean isHeadersRailEnabled() {
+        return mHeadersRailWidth > 0 && mCanShowHeaders;
     }
 
     void showHeaders(boolean show) {
@@ -1463,13 +1492,25 @@ public class BrowseSupportFragment extends BaseSupportFragment {
     }
 
     private void expandMainFragment(boolean expand) {
+        boolean railEnabled = isHeadersRailEnabled();
         MarginLayoutParams params = (MarginLayoutParams) mScaleFrameLayout.getLayoutParams();
-        params.setMarginStart(!expand ? mContainerListMarginStart : 0);
+        // MOD: with the rail the content keeps its place and the expanded headers overlay it
+        params.setMarginStart(railEnabled ? mHeadersRailWidth : !expand ? mContainerListMarginStart : 0);
         mScaleFrameLayout.setLayoutParams(params);
         mMainFragmentAdapter.setExpand(expand);
 
+        if (railEnabled) {
+            // MOD: dim the content behind the expanded rail (YouTube TV like)
+            mScaleFrameLayout.animate()
+                    .alpha(expand ? 1f : HEADERS_RAIL_CONTENT_DIM_ALPHA)
+                    .setDuration(getResources().getInteger(R.integer.lb_browse_headers_transition_duration))
+                    .setInterpolator(new android.view.animation.DecelerateInterpolator(1.5f))
+                    .start();
+        }
+
         setMainFragmentAlignment();
         final float scaleFactor = !expand
+                && !railEnabled
                 && mMainFragmentScaleEnabled
                 && mMainFragmentAdapter.isScalingEnabled() ? mScaleFactor : 1;
         mScaleFrameLayout.setLayoutScaleY(scaleFactor);

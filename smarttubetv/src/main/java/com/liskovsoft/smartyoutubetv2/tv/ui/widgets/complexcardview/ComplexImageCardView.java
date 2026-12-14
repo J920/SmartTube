@@ -124,6 +124,20 @@ public class ComplexImageCardView extends ImageCardView {
         }
     }
 
+    /**
+     * MOD: YouTube TV like rounded thumbnail
+     */
+    public void setThumbnailCornerRadius(float radiusPx) {
+        mComplexImageView.setCornerRadius(radiusPx);
+    }
+
+    /**
+     * MOD: YouTube TV like focus ring over the thumbnail
+     */
+    public void setFocusRingVisible(boolean visible) {
+        mComplexImageView.setFocusRingVisible(visible);
+    }
+
     public void setPreview(Video video) {
         mComplexImageView.setPreview(video);
     }

@@ -94,6 +94,8 @@ public class VideoGridFragment extends GridFragment implements VideoSection {
                 GridFragmentHelper.getMaxColsNum(getContext(), isShorts() ? R.dimen.shorts_card_width : R.dimen.card_width, mVideoGridScale)
         );
         presenter.enableChildRoundedCorners(getMainUIData().isUiTweakEnabled(MainUIData.UI_TWEAK_ROUNDED_CORNERS));
+        // MOD: YouTube TV like cards have no box under the text, so the shadow would show as one
+        presenter.setShadowEnabled(!ViewUtil.isCardFocusRingEnabled(getContext()));
         setGridPresenter(presenter);
 
         if (mGridAdapter == null) {

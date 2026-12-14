@@ -2,9 +2,12 @@ package com.liskovsoft.smartyoutubetv2.tv.ui.widgets.complexcardview;
 
 import android.content.Context;
 import android.graphics.Color;
+import android.graphics.Outline;
+import android.os.Build;
 import android.util.AttributeSet;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewOutlineProvider;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.ImageView.ScaleType;
@@ -24,6 +27,7 @@ import java.lang.ref.WeakReference;
 public class ComplexImageView extends RelativeLayout {
     private static final long PLAYER_START_DELAY_MS = 2_000;
     private ImageView mMainImage;
+    private View mFocusRing;
     private ImageView mPreviewImage;
     private EmbedPlayerView mPreviewPlayer;
     private FrameLayout mPreviewContainer;
@@ -59,6 +63,39 @@ public class ComplexImageView extends RelativeLayout {
         mProgressBar = findViewById(R.id.clip_progress);
         mProgressContainer = findViewById(R.id.clip_info);
         mPreviewContainer = findViewById(R.id.preview_container);
+        mFocusRing = findViewById(R.id.card_focus_ring);
+    }
+
+    /**
+     * MOD: YouTube TV like rounded thumbnail (also clips the preview and the progress bar)
+     */
+    public void setCornerRadius(float radiusPx) {
+        if (Build.VERSION.SDK_INT < 21) {
+            return;
+        }
+
+        if (radiusPx <= 0) {
+            setClipToOutline(false);
+            setOutlineProvider(ViewOutlineProvider.BACKGROUND);
+            return;
+        }
+
+        setOutlineProvider(new ViewOutlineProvider() {
+            @Override
+            public void getOutline(View view, Outline outline) {
+                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), radiusPx);
+            }
+        });
+        setClipToOutline(true);
+    }
+
+    /**
+     * MOD: YouTube TV like focus ring over the thumbnail
+     */
+    public void setFocusRingVisible(boolean visible) {
+        if (mFocusRing != null) {
+            mFocusRing.setVisibility(visible ? View.VISIBLE : View.GONE);
+        }
     }
 
     /**

@@ -7,6 +7,11 @@
     <attr name="cardSelectedBackground" format="reference"/>
     <attr name="cardProgressStyle" format="reference"/>
     <attr name="appLogo" format="reference"/>
+    <!-- MOD: card text colors (were hardcoded) -->
+    <attr name="cardDefaultTextColor" format="reference"/>
+    <attr name="cardSelectedTextColor" format="reference"/>
+    <!-- MOD: YouTube TV like cards: rounded thumbnail with a focus ring, text without a box -->
+    <attr name="cardFocusRingEnabled" format="boolean"/>
 
     <!-- Increase spacing between items in GridView -->
     <style name="GridViewStyle" parent="Widget.Leanback.GridItems.VerticalGridView">
@@ -22,10 +27,23 @@
     <!-- Decrease header spacing in BrowseView -->
     <style name="BrowseHeaderStyle" parent="Widget.Leanback.Headers.VerticalGridView">
         <item name="android:verticalSpacing">@dimen/browse_headers_vertical_spacing</item>
+        <!-- MOD: YouTube TV like navigation rail -->
+        <item name="android:paddingStart">@dimen/rail_padding_start</item>
+        <item name="android:paddingTop">@dimen/rail_padding_top</item>
+        <item name="android:clipToPadding">false</item>
+    </style>
+
+    <!-- MOD: YouTube TV like shelf titles -->
+    <style name="TextAppearance.Leanback.Row.Header" parent="TextAppearance.Leanback.Header">
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">@color/yt_text_primary</item>
     </style>
 
     <!-- Color scheme: Teal (Default) -->
     <style name="App.Theme.Leanback.Player" parent="Theme.Leanback">
+        <item name="cardDefaultTextColor">@color/card_default_text</item>
+        <item name="cardSelectedTextColor">@color/card_selected_text_grey</item>
+        <item name="cardFocusRingEnabled">false</item>
         <!-- <item name="android:windowBackground">@null</item> -->
         <!-- NOTE: don't use transparency because the BackgroundManager won't work (BackgroundManager:778) -->
         <item name="android:windowBackground">@android:color/black</item>
@@ -47,6 +65,9 @@
         <item name="android:windowContentOverlay">@null</item>
     </style>
     <style name="App.Theme.Leanback.Browse" parent="Theme.Leanback.Browse">
+        <item name="cardDefaultTextColor">@color/card_default_text</item>
+        <item name="cardSelectedTextColor">@color/card_selected_text_grey</item>
+        <item name="cardFocusRingEnabled">false</item>
         <item name="android:windowBackground">@color/shelf_background_dark</item>
         <item name="brandColor">@color/fastlane_background_dark</item>
         <item name="brandAccentColor">@color/fastlane_background</item>
@@ -248,4 +269,54 @@
         <item name="cardSelectedBackground">@color/card_selected_background_white_grey</item>
     </style>
     <!--  End Color scheme: Dark Blue (OLED)  -->
+
+    <!--  Color scheme: YouTube TV  -->
+    <style name="App.Theme.YouTube.Player" parent="App.Theme.Leanback.Player">
+        <item name="android:windowBackground">@color/yt_background</item>
+        <item name="playbackProgressPrimaryColor">@color/yt_red</item>
+        <item name="playbackProgressSecondaryColor">@color/yt_red_secondary</item>
+        <item name="playbackControlsIconHighlightColor">@color/yt_text_primary</item>
+        <item name="cardProgressStyle">@style/ProgressBarHorizontal.YouTube</item>
+        <item name="shelfBackground">@color/yt_background</item>
+        <item name="cardDefaultBackground">@color/yt_surface</item>
+        <item name="cardSelectedBackground">@color/yt_rail_pill</item>
+        <item name="cardDefaultTextColor">@color/yt_text_primary</item>
+        <item name="cardSelectedTextColor">@color/yt_text_primary</item>
+        <item name="cardFocusRingEnabled">true</item>
+        <item name="android:colorAccent" tools:targetApi="21">@color/yt_red</item>
+    </style>
+    <style name="App.Theme.YouTube.Browse" parent="App.Theme.Leanback.Browse">
+        <item name="android:windowBackground">@color/yt_background</item>
+        <item name="brandColor">@color/yt_background</item>
+        <item name="brandAccentColor">@color/yt_surface_variant</item>
+        <item name="cardProgressStyle">@style/ProgressBarHorizontal.YouTube</item>
+        <item name="shelfBackground">@color/yt_background</item>
+        <item name="cardDefaultBackground">@color/yt_surface</item>
+        <item name="cardSelectedBackground">@color/yt_rail_pill</item>
+        <item name="cardDefaultTextColor">@color/yt_text_primary</item>
+        <item name="cardSelectedTextColor">@color/yt_text_primary</item>
+        <item name="cardFocusRingEnabled">true</item>
+        <item name="appLogo">@null</item>
+        <item name="android:colorAccent" tools:targetApi="21">@color/yt_red</item>
+        <item name="android:windowAnimationStyle">@style/YouTubeWindowAnimation</item>
+    </style>
+    <style name="App.Theme.YouTube.Preferences" parent="App.Theme.Leanback.Preferences">
+        <item name="android:colorPrimary" tools:targetApi="21">@color/yt_surface</item>
+        <item name="android:colorAccent" tools:targetApi="21">@color/yt_red</item>
+    </style>
+    <style name="ProgressBarHorizontal.YouTube" parent="@android:style/Widget.ProgressBar.Horizontal">
+        <item name="android:progressDrawable">@drawable/progress_bar_youtube</item>
+    </style>
+    <!-- Short fade between screens (the player keeps the instant start) -->
+    <style name="YouTubeWindowAnimation" parent="@android:style/Animation.Activity">
+        <item name="android:activityOpenEnterAnimation">@anim/yt_fade_in</item>
+        <item name="android:activityOpenExitAnimation">@anim/yt_hold</item>
+        <item name="android:activityCloseEnterAnimation">@anim/yt_hold</item>
+        <item name="android:activityCloseExitAnimation">@anim/yt_fade_out</item>
+        <item name="android:taskOpenEnterAnimation">@anim/yt_fade_in</item>
+        <item name="android:taskOpenExitAnimation">@anim/yt_hold</item>
+        <item name="android:taskCloseEnterAnimation">@anim/yt_hold</item>
+        <item name="android:taskCloseExitAnimation">@anim/yt_fade_out</item>
+    </style>
+    <!--  End Color scheme: YouTube TV  -->
 </resources>

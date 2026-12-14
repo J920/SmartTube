@@ -113,6 +113,7 @@ public class HeadersSupportFragment extends BaseRowSupportFragment {
     @Override
     void onRowSelected(RecyclerView parent, RecyclerView.ViewHolder viewHolder,
             int position, int subposition) {
+        updateActivatedHeader(parent, viewHolder);
         if (mOnHeaderViewSelectedListener != null) {
             if (viewHolder != null && position >= 0) {
                 ItemBridgeAdapter.ViewHolder vh = (ItemBridgeAdapter.ViewHolder) viewHolder;
@@ -120,6 +121,33 @@ public class HeadersSupportFragment extends BaseRowSupportFragment {
                         (RowHeaderPresenter.ViewHolder) vh.getViewHolder(), (Row) vh.getItem());
             } else {
                 mOnHeaderViewSelectedListener.onHeaderSelected(null, null);
+            }
+        }
+    }
+
+    /**
+     * MOD: marks the header of the current section as activated, so the collapsed rail can highlight it.
+     */
+    private static void updateActivatedHeader(RecyclerView parent, RecyclerView.ViewHolder selected) {
+        if (parent == null) {
+            return;
+        }
+        for (int i = 0; i < parent.getChildCount(); i++) {
+            View child = parent.getChildAt(i);
+            RecyclerView.ViewHolder holder = parent.getChildViewHolder(child);
+            boolean activated = holder == selected;
+            if (child.isActivated() == activated) {
+                continue;
+            }
+            child.setActivated(activated);
+            if (holder instanceof ItemBridgeAdapter.ViewHolder) {
+                ItemBridgeAdapter.ViewHolder ibvh = (ItemBridgeAdapter.ViewHolder) holder;
+                if (ibvh.getPresenter() instanceof RowHeaderPresenter
+                        && ibvh.getViewHolder() instanceof RowHeaderPresenter.ViewHolder) {
+                    RowHeaderPresenter.ViewHolder rhvh = (RowHeaderPresenter.ViewHolder) ibvh.getViewHolder();
+                    // re-apply the alpha for the new activated state
+                    ((RowHeaderPresenter) ibvh.getPresenter()).setSelectLevel(rhvh, rhvh.getSelectLevel());
+                }
             }
         }
     }
@@ -186,13 +214,28 @@ public class HeadersSupportFragment extends BaseRowSupportFragment {
         if (listView != null) {
             getView().setVisibility(mHeadersGone ? View.GONE : View.VISIBLE);
             if (!mHeadersGone) {
-                if (mHeadersEnabled) {
+                // MOD: the collapsed headers stay visible as an icon rail
+                if (mHeadersEnabled || isRailEnabled()) {
                     listView.setChildrenVisibility(View.VISIBLE);
                 } else {
                     listView.setChildrenVisibility(View.INVISIBLE);
                 }
             }
         }
+    }
+
+    @Override
+    public void setAlignment(int windowAlignOffsetTop) {
+        super.setAlignment(windowAlignOffsetTop);
+        if (isRailEnabled() && getVerticalGridView() != null) {
+            // MOD: the rail stays still like a menu, it scrolls only when the items don't fit
+            getVerticalGridView().setWindowAlignment(VerticalGridView.WINDOW_ALIGN_BOTH_EDGE);
+        }
+    }
+
+    private boolean isRailEnabled() {
+        return getContext() != null
+                && getResources().getDimensionPixelSize(R.dimen.lb_browse_headers_rail_width) > 0;
     }
 
     void setHeadersEnabled(boolean enabled) {
@@ -253,6 +296,30 @@ public class HeadersSupportFragment extends BaseRowSupportFragment {
 
     private void updateFadingEdgeToBrandColor(int backgroundColor) {
         View fadingView = getView().findViewById(R.id.fade_out_edge);
+        if (isRailEnabled()) {
+            // MOD: the expanded rail fades into the dimmed content instead of ending with a hard edge.
+            // The scrim sits right after the headers list, so the collapsed rail clips it away.
+            int scrimWidth = getResources().getDimensionPixelSize(R.dimen.lb_browse_headers_rail_scrim_width);
+            View root = getView();
+            root.setPaddingRelative(root.getPaddingStart(), root.getPaddingTop(), 0, root.getPaddingBottom());
+            if (scrimWidth <= 0) {
+                fadingView.setVisibility(View.GONE);
+                return;
+            }
+            android.widget.RelativeLayout.LayoutParams lp =
+                    (android.widget.RelativeLayout.LayoutParams) fadingView.getLayoutParams();
+            lp.removeRule(android.widget.RelativeLayout.ALIGN_PARENT_END);
+            lp.removeRule(android.widget.RelativeLayout.ALIGN_PARENT_RIGHT);
+            lp.addRule(android.widget.RelativeLayout.END_OF, R.id.browse_headers);
+            lp.width = scrimWidth;
+            fadingView.setLayoutParams(lp);
+            Drawable scrim = fadingView.getBackground();
+            if (scrim instanceof GradientDrawable) {
+                scrim.mutate();
+                ((GradientDrawable) scrim).setColors(new int[] {backgroundColor, Color.TRANSPARENT});
+            }
+            return;
+        }
         Drawable background = fadingView.getBackground();
         if (background instanceof GradientDrawable) {
             background.mutate();

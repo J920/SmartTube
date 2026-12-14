@@ -216,11 +216,15 @@ public class MultiVideoGridFragment extends MultiGridFragment implements VideoSe
         // Left vertical list of channels
         VerticalGridPresenter presenter1 = new CustomVerticalGridPresenter(R.layout.lb_vertical_grid1, R.id.browse_grid1);
         presenter1.enableChildRoundedCorners(getMainUIData().isUiTweakEnabled(MainUIData.UI_TWEAK_ROUNDED_CORNERS));
+        // MOD: YouTube TV like cards have no box under the text, so the shadow would show as one
+        presenter1.setShadowEnabled(!ViewUtil.isCardFocusRingEnabled(getContext()));
         presenter1.setNumberOfColumns(1);
 
         // Right grid of channel's content
         VerticalGridPresenter presenter2 = new CustomVerticalGridPresenter(R.layout.lb_vertical_grid2, R.id.browse_grid2);
         presenter2.enableChildRoundedCorners(getMainUIData().isUiTweakEnabled(MainUIData.UI_TWEAK_ROUNDED_CORNERS));
+        // MOD: YouTube TV like cards have no box under the text, so the shadow would show as one
+        presenter2.setShadowEnabled(!ViewUtil.isCardFocusRingEnabled(getContext()));
         int maxColsNum = GridFragmentHelper.getMaxColsNum(getContext(), R.dimen.card_width, mVideoGridScale);
         presenter2.setNumberOfColumns(Math.max(maxColsNum, 1) - 1);
 

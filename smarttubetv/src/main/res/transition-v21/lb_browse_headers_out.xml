@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MOD: YouTube TV like rail collapse: no start delay, soft deceleration -->
+<transitionSet
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:duration="@integer/lb_browse_headers_transition_duration" >
+    <changeBounds android:interpolator="@android:interpolator/decelerate_cubic" />
+    <fade android:transitionVisibilityMode="mode_in"
+        android:interpolator="@android:interpolator/decelerate_cubic" />
+    <fade android:transitionVisibilityMode="mode_out"
+        android:interpolator="@android:interpolator/decelerate_cubic"/>
+</transitionSet>

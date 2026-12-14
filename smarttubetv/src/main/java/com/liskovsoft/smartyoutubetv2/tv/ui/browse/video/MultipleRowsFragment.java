@@ -92,6 +92,8 @@ public abstract class MultipleRowsFragment extends RowsSupportFragment implement
         if (mRowsAdapter == null) {
             mRowPresenter = new CustomListRowPresenter();
             mRowPresenter.enableChildRoundedCorners(getMainUIData().isUiTweakEnabled(MainUIData.UI_TWEAK_ROUNDED_CORNERS));
+            // MOD: YouTube TV like cards have no box under the text, so the shadow would show as one
+            mRowPresenter.setShadowEnabled(!ViewUtil.isCardFocusRingEnabled(getContext()));
 
             ClassPresenterSelector presenterSelector = new ClassPresenterSelector();
             presenterSelector.addClassPresenter(ListRow.class, mRowPresenter);

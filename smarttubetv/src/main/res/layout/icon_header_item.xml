@@ -1,22 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- MOD: YouTube TV like navigation rail item (icon + label inside a pill that turns white on focus) -->
 <androidx.leanback.widget.NonOverlappingLinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:orientation="horizontal">
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:background="@drawable/rail_item_background"
+    android:paddingStart="@dimen/rail_item_padding_horizontal"
+    android:paddingEnd="@dimen/rail_item_padding_end"
+    android:paddingTop="@dimen/rail_item_padding_vertical"
+    android:paddingBottom="@dimen/rail_item_padding_vertical">
 
     <ImageView
         android:id="@+id/header_icon"
-        android:layout_width="32dp"
-        android:layout_height="32dp"
+        android:layout_width="@dimen/rail_item_icon_size"
+        android:layout_height="@dimen/rail_item_icon_size"
+        android:duplicateParentState="true"
+        android:scaleType="fitCenter"
         android:contentDescription="@string/header_icon" />
 
     <com.liskovsoft.smartyoutubetv2.tv.ui.widgets.marqueetextviewcompat.HeaderMarqueeTextViewCompat
         android:id="@+id/header_label"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="3dp"
-        android:layout_marginStart="10dp"
+        android:layout_marginStart="@dimen/rail_item_label_margin"
+        android:duplicateParentState="true"
 
         android:singleLine="true"
         android:maxWidth="150sp"
@@ -24,5 +33,8 @@
         android:ellipsize="marquee"
         android:scrollHorizontally="true"
 
-        style="@style/TextAppearance.Leanback.Header"/>
+        style="@style/TextAppearance.Leanback.Header"
+        android:textSize="@dimen/rail_item_text_size"
+        android:fontFamily="sans-serif-medium"
+        android:textColor="@color/rail_item_content"/>
 </androidx.leanback.widget.NonOverlappingLinearLayout>
