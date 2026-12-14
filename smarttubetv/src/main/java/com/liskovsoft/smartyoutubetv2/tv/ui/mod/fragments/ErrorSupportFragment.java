@@ -173,6 +173,7 @@ public class ErrorSupportFragment extends BrandedSupportFragment {
 
         mButton = (Button) root.findViewById(R.id.button);
         updateButton();
+        applyYouTubeButtonStyle();
 
         FontMetricsInt metrics = getFontMetricsInt(mTextView);
         int underImageBaselineMargin = container.getResources().getDimensionPixelSize(
@@ -184,6 +185,28 @@ public class ErrorSupportFragment extends BrandedSupportFragment {
         setTopMargin(mButton, underMessageBaselineMargin - metrics.descent);
 
         return root;
+    }
+
+    /**
+     * MOD: YouTube TV scheme: a rounded pill button, light when focused.
+     */
+    private void applyYouTubeButtonStyle() {
+        if (mButton == null || !ViewUtil.isCardFocusRingEnabled(mButton.getContext())) {
+            return;
+        }
+        android.content.Context context = mButton.getContext();
+        int paddingH = (int) (24 * context.getResources().getDisplayMetrics().density);
+        mButton.setBackgroundResource(com.liskovsoft.smartyoutubetv2.tv.R.drawable.yt_pill_button);
+        mButton.setTextColor(androidx.core.content.ContextCompat.getColorStateList(context,
+                com.liskovsoft.smartyoutubetv2.tv.R.color.dialog_item_control));
+        mButton.setAllCaps(false);
+        if (android.os.Build.VERSION.SDK_INT >= 21) {
+            mButton.setStateListAnimator(null);
+        }
+        mButton.setPadding(paddingH, mButton.getPaddingTop(), paddingH, mButton.getPaddingBottom());
+        if (android.os.Build.VERSION.SDK_INT >= 26) {
+            mButton.setDefaultFocusHighlightEnabled(false);
+        }
     }
 
     private void updateBackground() {

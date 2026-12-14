@@ -1099,6 +1099,12 @@ public class BrowseSupportFragment extends BaseSupportFragment {
                     && mHeadersSupportFragment != null && isDescendant(mHeadersSupportFragment.getView(), focused)) {
                 return null;
             }
+            // MOD: Down from the rail top items (account, search) goes to the next rail item
+            if (isHeadersRailEnabled() && mShowingHeaders && direction == View.FOCUS_DOWN
+                    && mHeadersSupportFragment != null && isDescendant(mHeadersSupportFragment.getView(), focused)
+                    && !isDescendant(mHeadersSupportFragment.getVerticalGridView(), focused)) {
+                return null;
+            }
             if (getTitleView() != null && focused != getTitleView()
                     && direction == View.FOCUS_UP) {
                 return getTitleView();
