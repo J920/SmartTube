@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MOD: YouTube TV like settings row: icon and label, a light rounded pill when focused -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:focusable="true"
+    android:focusableInTouchMode="true"
+    android:defaultFocusHighlightEnabled="false"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:layout_width="@dimen/settings_row_width"
+    android:layout_height="@dimen/settings_row_height"
+    android:paddingStart="@dimen/settings_row_padding_start"
+    android:paddingEnd="@dimen/settings_row_padding_start"
+    android:background="@drawable/settings_row_background"
+    tools:targetApi="o">
+    <ImageView
+        android:id="@+id/settings_image"
+        android:layout_width="@dimen/settings_row_icon_size"
+        android:layout_height="@dimen/settings_row_icon_size"
+        android:duplicateParentState="true"
+        android:scaleType="fitCenter"
+        android:tint="@color/dialog_item_control"
+        android:visibility="invisible"
+        tools:ignore="ContentDescription"/>
+    <com.liskovsoft.smartyoutubetv2.tv.ui.widgets.marqueetextviewcompat.MarqueeTextViewCompat
+        android:id="@+id/settings_title"
+        android:duplicateParentState="true"
+        android:singleLine="true"
+        android:ellipsize="end"
+        android:layout_width="0dp"
+        android:layout_weight="1"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/settings_row_text_margin"
+        android:fontFamily="sans-serif-medium"
+        android:textColor="@color/dialog_item_control"
+        android:textSize="@dimen/settings_row_text_size"/>
+</LinearLayout>

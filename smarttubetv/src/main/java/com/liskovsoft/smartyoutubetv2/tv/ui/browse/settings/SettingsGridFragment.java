@@ -8,6 +8,7 @@ import androidx.leanback.widget.OnItemViewClickedListener;
 import androidx.leanback.widget.Presenter;
 import androidx.leanback.widget.Row;
 import androidx.leanback.widget.RowPresenter;
+import androidx.leanback.widget.FocusHighlight;
 import androidx.leanback.widget.VerticalGridPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.SettingsGroup;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.SettingsItem;
@@ -69,9 +70,24 @@ public class SettingsGridFragment extends GridFragment implements SettingsSectio
     }
 
     private void setupAdapter() {
-        VerticalGridPresenter presenter = new VerticalGridPresenter(ViewUtil.FOCUS_ZOOM_FACTOR, ViewUtil.FOCUS_DIMMER_ENABLED);
-        presenter.enableChildRoundedCorners(getMainUIData().isUiTweakEnabled(MainUIData.UI_TWEAK_ROUNDED_CORNERS));
-        presenter.setNumberOfColumns(GridFragmentHelper.getMaxColsNum(getContext(), R.dimen.settings_card_width));
+        VerticalGridPresenter presenter;
+        if (ViewUtil.isCardFocusRingEnabled(getContext())) {
+            // MOD: YouTube TV like settings: one column of rows, no zoom, no shadow
+            int rowSpacing = getResources().getDimensionPixelSize(R.dimen.settings_row_spacing);
+            presenter = new VerticalGridPresenter(FocusHighlight.ZOOM_FACTOR_NONE, false) {
+                @Override
+                protected void initializeGridViewHolder(ViewHolder vh) {
+                    super.initializeGridViewHolder(vh);
+                    vh.getGridView().setVerticalSpacing(rowSpacing);
+                }
+            };
+            presenter.setShadowEnabled(false);
+            presenter.setNumberOfColumns(1);
+        } else {
+            presenter = new VerticalGridPresenter(ViewUtil.FOCUS_ZOOM_FACTOR, ViewUtil.FOCUS_DIMMER_ENABLED);
+            presenter.enableChildRoundedCorners(getMainUIData().isUiTweakEnabled(MainUIData.UI_TWEAK_ROUNDED_CORNERS));
+            presenter.setNumberOfColumns(GridFragmentHelper.getMaxColsNum(getContext(), R.dimen.settings_card_width));
+        }
         setGridPresenter(presenter);
 
         if (mSettingsAdapter == null) {

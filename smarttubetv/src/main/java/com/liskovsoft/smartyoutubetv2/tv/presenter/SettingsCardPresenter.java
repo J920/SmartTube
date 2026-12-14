@@ -26,6 +26,21 @@ public class SettingsCardPresenter extends Presenter {
     public ViewHolder onCreateViewHolder(ViewGroup parent) {
         Context context = parent.getContext();
 
+        // MOD: YouTube TV like settings: a list of icon rows with a light focused pill
+        if (ViewUtil.isCardFocusRingEnabled(context)) {
+            View row = LayoutInflater.from(context).inflate(R.layout.settings_row, parent, false);
+            TextView title = row.findViewById(R.id.settings_title);
+            ViewUtil.setTextScrollSpeed(title, getCardTextScrollSpeed(context));
+            row.setOnFocusChangeListener((v, hasFocus) -> {
+                if (hasFocus) {
+                    ViewUtil.enableMarquee(title);
+                } else {
+                    ViewUtil.disableMarquee(title);
+                }
+            });
+            return new ViewHolder(row);
+        }
+
         mDefaultBackgroundColor =
                 ContextCompat.getColor(context, Helpers.getThemeAttr(context, R.attr.cardDefaultBackground));
         mDefaultTextColor =

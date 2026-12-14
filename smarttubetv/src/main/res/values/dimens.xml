@@ -186,6 +186,15 @@
     <!-- Room the results leave for the keyboard (7 keys + side column + gaps) -->
     <dimen name="search_keyboard_area_width">440dp</dimen>
 
+    <!-- MOD: YouTube TV like settings list -->
+    <dimen name="settings_row_width">320dp</dimen>
+    <dimen name="settings_row_height">42dp</dimen>
+    <dimen name="settings_row_padding_start">10dp</dimen>
+    <dimen name="settings_row_icon_size">20dp</dimen>
+    <dimen name="settings_row_text_margin">18dp</dimen>
+    <dimen name="settings_row_text_size">16sp</dimen>
+    <dimen name="settings_row_spacing">2dp</dimen>
+
     <!-- MOD: YouTube TV like channel info -->
     <dimen name="channel_info_padding_start">56dp</dimen>
     <dimen name="channel_info_padding_vertical">8dp</dimen>
