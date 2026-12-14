@@ -273,7 +273,14 @@ public class HeadersSupportFragment extends BaseRowSupportFragment {
 
         @Override
         public View createWrapper(View root) {
-            return new NoOverlappingFrameLayout(root.getContext());
+            View wrapper = new NoOverlappingFrameLayout(root.getContext());
+            // MOD: let a header that spans the whole list (YouTube TV like rail item) do so
+            ViewGroup.LayoutParams lp = root.getLayoutParams();
+            if (lp != null && lp.width == ViewGroup.LayoutParams.MATCH_PARENT) {
+                wrapper.setLayoutParams(new ViewGroup.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            }
+            return wrapper;
         }
     };
     @Override
@@ -331,6 +338,12 @@ public class HeadersSupportFragment extends BaseRowSupportFragment {
     @Override
     public void onTransitionStart() {
         super.onTransitionStart();
+        if (isRailEnabled() && getVerticalGridView() != null) {
+            // MOD: the rail changes its width, so let the items take the new width right away
+            // (a frozen layout would keep the collapsed width until the next layout pass)
+            getVerticalGridView().setLayoutFrozen(false);
+            getVerticalGridView().requestLayout();
+        }
         if (!mHeadersEnabled) {
             // When enabling headers fragment,  the RowHeaderView gets a focus but
             // isShown() is still false because its parent is INVISIBLE, accessibility
@@ -349,6 +362,9 @@ public class HeadersSupportFragment extends BaseRowSupportFragment {
 
     @Override
     public void onTransitionEnd() {
+        if (isRailEnabled() && getVerticalGridView() != null) {
+            getVerticalGridView().requestLayout(); // MOD: see onTransitionStart()
+        }
         if (mHeadersEnabled) {
             final VerticalGridView listView = getVerticalGridView();
             if (listView != null) {

@@ -35,6 +35,7 @@
 
     <!-- MOD: YouTube TV like shelf titles -->
     <style name="TextAppearance.Leanback.Row.Header" parent="TextAppearance.Leanback.Header">
+        <item name="android:textSize">@dimen/shelf_title_text_size</item>
         <item name="android:fontFamily">sans-serif-medium</item>
         <item name="android:textColor">@color/yt_text_primary</item>
     </style>
@@ -273,9 +274,14 @@
     <!--  Color scheme: YouTube TV  -->
     <style name="App.Theme.YouTube.Player" parent="App.Theme.Leanback.Player">
         <item name="android:windowBackground">@color/yt_background</item>
-        <item name="playbackProgressPrimaryColor">@color/yt_red</item>
+        <!-- YouTube TV (2025) player: white progress over a translucent track -->
+        <item name="playbackProgressPrimaryColor">@color/white</item>
         <item name="playbackProgressSecondaryColor">@color/yt_red_secondary</item>
         <item name="playbackControlsIconHighlightColor">@color/yt_text_primary</item>
+        <item name="detailsDescriptionTitleStyle">@style/YouTubePlayer.Title</item>
+        <item name="detailsDescriptionSubtitleStyle">@style/YouTubePlayer.Subtitle</item>
+        <item name="detailsDescriptionBodyStyle">@style/YouTubePlayer.Body</item>
+        <item name="playbackControlsTimeStyle">@style/YouTubePlayer.Time</item>
         <item name="cardProgressStyle">@style/ProgressBarHorizontal.YouTube</item>
         <item name="shelfBackground">@color/yt_background</item>
         <item name="cardDefaultBackground">@color/yt_surface</item>
@@ -303,6 +309,34 @@
     <style name="App.Theme.YouTube.Preferences" parent="App.Theme.Leanback.Preferences">
         <item name="android:colorPrimary" tools:targetApi="21">@color/yt_surface</item>
         <item name="android:colorAccent" tools:targetApi="21">@color/yt_red</item>
+    </style>
+    <style name="YouTubePlayer.Title" parent="Widget.Leanback.DetailsDescriptionTitleStyle">
+        <item name="android:textAppearance">@style/YouTubePlayer.TitleText</item>
+        <item name="android:maxLines">2</item>
+        <item name="resizedTextSize">@dimen/player_title_resized_text_size</item>
+    </style>
+    <style name="YouTubePlayer.TitleText" parent="TextAppearance.Leanback.DetailsDescriptionTitle">
+        <item name="android:textSize">@dimen/player_title_text_size</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/yt_text_primary</item>
+    </style>
+    <style name="YouTubePlayer.Subtitle" parent="Widget.Leanback.DetailsDescriptionSubtitleStyle">
+        <item name="android:textAppearance">@style/YouTubePlayer.DetailsText</item>
+    </style>
+    <style name="YouTubePlayer.Body" parent="Widget.Leanback.DetailsDescriptionBodyStyle">
+        <item name="android:textAppearance">@style/YouTubePlayer.DetailsText</item>
+    </style>
+    <style name="YouTubePlayer.DetailsText" parent="TextAppearance.Leanback.DetailsDescriptionSubtitle">
+        <item name="android:textSize">@dimen/player_details_text_size</item>
+        <item name="android:textColor">@color/yt_text_secondary</item>
+    </style>
+    <style name="YouTubePlayer.Time" parent="Widget.Leanback.PlaybackControlsTimeStyle">
+        <item name="android:textAppearance">@style/YouTubePlayer.TimeText</item>
+    </style>
+    <style name="YouTubePlayer.TimeText" parent="TextAppearance.Leanback.PlaybackControlsTime">
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">@color/yt_text_primary</item>
     </style>
     <style name="ProgressBarHorizontal.YouTube" parent="@android:style/Widget.ProgressBar.Horizontal">
         <item name="android:progressDrawable">@drawable/progress_bar_youtube</item>

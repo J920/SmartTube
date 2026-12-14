@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- YouTube TV like player scrim: dark behind the title (top) and the controls (bottom), clear in the middle -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <gradient
+        android:angle="270"
+        android:type="linear"
+        android:startColor="#99000000"
+        android:centerColor="#00000000"
+        android:centerY="0.4"
+        android:endColor="@color/yt_player_scrim" />
+</shape>

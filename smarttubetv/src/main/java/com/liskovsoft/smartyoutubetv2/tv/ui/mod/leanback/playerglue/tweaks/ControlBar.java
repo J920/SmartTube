@@ -38,6 +38,11 @@ class ControlBar extends LinearLayout {
     private boolean mIsSharedFocusEnabled = true;
     private boolean mDefaultFocusToMiddle = true;
     private boolean mFocusRecovery = true;
+    // MOD: YouTube TV like groups: [left] [center, centered in the bar] [right, at the end]
+    private int mCenterGroupStart = -1;
+    private int mCenterGroupEnd = -1; // exclusive
+    private int mDefaultFocusIndex = -1;
+    private int mGroupSpacing;
 
     public ControlBar(Context context, AttributeSet attrs) {
         super(context, attrs);
@@ -72,7 +77,30 @@ class ControlBar extends LinearLayout {
     }
 
     int getDefaultFocusIndex() {
+        if (mDefaultFocusIndex >= 0 && mDefaultFocusIndex < getChildCount()) {
+            return mDefaultFocusIndex; // MOD: play/pause
+        }
         return mDefaultFocusToMiddle ? getChildCount() / 2 : 0;
+    }
+
+    /**
+     * MOD: YouTube TV like layout. Children [start, end) are centered in the bar, the children after them
+     * are pushed to the end of the bar. Pass start = -1 to use the regular layout.
+     */
+    void setGroups(int centerStart, int centerEnd, int defaultFocusIndex, int groupSpacing) {
+        if (mCenterGroupStart == centerStart && mCenterGroupEnd == centerEnd
+                && mDefaultFocusIndex == defaultFocusIndex && mGroupSpacing == groupSpacing) {
+            return;
+        }
+        mCenterGroupStart = centerStart;
+        mCenterGroupEnd = centerEnd;
+        mDefaultFocusIndex = defaultFocusIndex;
+        mGroupSpacing = groupSpacing;
+        requestLayout();
+    }
+
+    private boolean isGroupLayoutEnabled() {
+        return mCenterGroupStart >= 0 && mCenterGroupEnd > mCenterGroupStart && mCenterGroupEnd <= getChildCount();
     }
 
     @Override
@@ -127,6 +155,11 @@ class ControlBar extends LinearLayout {
 
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+        if (isGroupLayoutEnabled() && MeasureSpec.getMode(widthMeasureSpec) != MeasureSpec.UNSPECIFIED) {
+            measureGroups(widthMeasureSpec, heightMeasureSpec);
+            return;
+        }
+
         super.onMeasure(widthMeasureSpec, heightMeasureSpec);
         if (mChildMarginFromCenter <= 0) {
             return;
@@ -145,6 +178,57 @@ class ControlBar extends LinearLayout {
             totalExtraMargin += extraMargin;
         }
         setMeasuredDimension(getMeasuredWidth() + totalExtraMargin, getMeasuredHeight());
+    }
+
+    /**
+     * MOD: YouTube TV like groups. The bar takes all the width it is offered.
+     */
+    private void measureGroups(int widthMeasureSpec, int heightMeasureSpec) {
+        int count = getChildCount();
+        // Reset the margins, then measure the natural widths
+        for (int i = 0; i < count; i++) {
+            // NOTE: change the params in place, setLayoutParams() would request another layout pass
+            LayoutParams lp = (LayoutParams) getChildAt(i).getLayoutParams();
+            lp.setMarginStart(i == 0 ? 0 : mGroupSpacing);
+        }
+        super.onMeasure(MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED), heightMeasureSpec);
+
+        int totalWidth = MeasureSpec.getSize(widthMeasureSpec) - getPaddingStart() - getPaddingEnd();
+        int leftWidth = 0, centerWidth = 0, rightWidth = 0;
+        for (int i = 0; i < count; i++) {
+            View child = getChildAt(i);
+            if (child.getVisibility() == GONE) {
+                continue;
+            }
+            LayoutParams lp = (LayoutParams) child.getLayoutParams();
+            int width = child.getMeasuredWidth() + (i == mCenterGroupStart || i == mCenterGroupEnd ? 0 : lp.getMarginStart());
+            if (i < mCenterGroupStart) {
+                leftWidth += width;
+            } else if (i < mCenterGroupEnd) {
+                centerWidth += width;
+            } else {
+                rightWidth += width;
+            }
+        }
+
+        // Center group in the middle of the bar, but never over the left group
+        int centerStart = Math.max(leftWidth + mGroupSpacing, (totalWidth - centerWidth) / 2);
+        // Right group at the end of the bar, but never over the center group
+        int rightStart = Math.max(centerStart + centerWidth + mGroupSpacing, totalWidth - rightWidth);
+
+        setGroupMargin(mCenterGroupStart, mCenterGroupStart == 0 ? centerStart : centerStart - leftWidth);
+        if (mCenterGroupEnd < count) {
+            setGroupMargin(mCenterGroupEnd, rightStart - centerStart - centerWidth);
+        }
+
+        super.onMeasure(MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED), heightMeasureSpec);
+        setMeasuredDimension(Math.max(getMeasuredWidth(), MeasureSpec.getSize(widthMeasureSpec)), getMeasuredHeight());
+    }
+
+    private void setGroupMargin(int index, int margin) {
+        View child = getChildAt(index);
+        LayoutParams lp = (LayoutParams) child.getLayoutParams();
+        lp.setMarginStart(Math.max(0, margin));
     }
 
     private void setFocusIndex(int index) {

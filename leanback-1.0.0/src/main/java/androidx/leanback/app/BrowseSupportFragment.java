@@ -19,6 +19,7 @@ import android.content.Context;
 import android.content.res.TypedArray;
 import android.graphics.Color;
 import android.graphics.Rect;
+import androidx.core.content.ContextCompat;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.LayoutInflater;
@@ -722,7 +723,6 @@ public class BrowseSupportFragment extends BaseSupportFragment {
     boolean mHeadersBackStackEnabled = true;
     String mWithHeadersBackStackName;
     boolean mShowingHeaders = true;
-    private static final float HEADERS_RAIL_CONTENT_DIM_ALPHA = 0.35f;
     boolean mCanShowHeaders = true;
     private int mContainerListMarginStart;
     // MOD: YouTube TV like navigation rail. When > 0 the collapsed headers stay on screen as a narrow
@@ -1477,6 +1477,33 @@ public class BrowseSupportFragment extends BaseSupportFragment {
         containerList.setLayoutParams(lp);
     }
 
+    private android.animation.ValueAnimator mHeadersPanelAnimator;
+    private int mHeadersPanelColor;
+
+    /**
+     * MOD: the expanded rail is a panel of its own color, the collapsed rail blends with the page.
+     */
+    private void animateHeadersPanelColor(boolean expanded) {
+        int expandedColor = ContextCompat.getColor(getContext(), R.color.lb_browse_headers_rail_expanded_color);
+        if (Color.alpha(expandedColor) == 0 || mHeadersSupportFragment == null) {
+            return;
+        }
+        int from = mHeadersPanelColor != 0 ? mHeadersPanelColor : getBrandColor();
+        int to = expanded ? expandedColor : getBrandColor();
+        if (mHeadersPanelAnimator != null) {
+            mHeadersPanelAnimator.cancel();
+        }
+        mHeadersPanelAnimator = android.animation.ValueAnimator.ofObject(new android.animation.ArgbEvaluator(), from, to);
+        mHeadersPanelAnimator.setDuration(getResources().getInteger(R.integer.lb_browse_headers_transition_duration));
+        mHeadersPanelAnimator.addUpdateListener(animation -> {
+            mHeadersPanelColor = (int) animation.getAnimatedValue();
+            if (mHeadersSupportFragment != null && mHeadersSupportFragment.getView() != null) {
+                mHeadersSupportFragment.setBackgroundColor(mHeadersPanelColor);
+            }
+        });
+        mHeadersPanelAnimator.start();
+    }
+
     /**
      * MOD: YouTube TV like navigation rail is active.
      */
@@ -1494,18 +1521,26 @@ public class BrowseSupportFragment extends BaseSupportFragment {
     private void expandMainFragment(boolean expand) {
         boolean railEnabled = isHeadersRailEnabled();
         MarginLayoutParams params = (MarginLayoutParams) mScaleFrameLayout.getLayoutParams();
-        // MOD: with the rail the content keeps its place and the expanded headers overlay it
-        params.setMarginStart(railEnabled ? mHeadersRailWidth : !expand ? mContainerListMarginStart : 0);
+        // MOD: YouTube TV (2026) like rail: the expanded panel pushes the content aside (animated by the
+        // headers transition), the collapsed rail keeps a narrow strip for its icons
+        params.setMarginStart(railEnabled ? (expand ? mHeadersRailWidth : mHeadersFullWidth)
+                : !expand ? mContainerListMarginStart : 0);
         mScaleFrameLayout.setLayoutParams(params);
         mMainFragmentAdapter.setExpand(expand);
 
         if (railEnabled) {
-            // MOD: dim the content behind the expanded rail (YouTube TV like)
-            mScaleFrameLayout.animate()
-                    .alpha(expand ? 1f : HEADERS_RAIL_CONTENT_DIM_ALPHA)
-                    .setDuration(getResources().getInteger(R.integer.lb_browse_headers_transition_duration))
-                    .setInterpolator(new android.view.animation.DecelerateInterpolator(1.5f))
-                    .start();
+            animateHeadersPanelColor(!expand);
+            // MOD: the title row (search, accounts...) moves aside with the content
+            View titleView = getTitleView();
+            if (titleView != null) {
+                boolean isRtl = ViewCompat.getLayoutDirection(titleView) == ViewCompat.LAYOUT_DIRECTION_RTL;
+                float shift = expand ? 0 : (mHeadersFullWidth - mHeadersRailWidth) * (isRtl ? -1 : 1);
+                titleView.animate()
+                        .translationX(shift)
+                        .setDuration(getResources().getInteger(R.integer.lb_browse_headers_transition_duration))
+                        .setInterpolator(new android.view.animation.DecelerateInterpolator(1.5f))
+                        .start();
+            }
         }
 
         setMainFragmentAlignment();

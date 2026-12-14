@@ -20,12 +20,15 @@ import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityEvent;
 import android.widget.ImageView;
 import android.widget.TextView;
+import androidx.core.content.ContextCompat;
+import androidx.core.widget.ImageViewCompat;
 import androidx.leanback.R;
 import androidx.leanback.widget.Action;
 import androidx.leanback.widget.PlaybackControlsRow;
 import androidx.leanback.widget.Presenter;
 import androidx.leanback.widget.PresenterSelector;
 import com.liskovsoft.smartyoutubetv2.tv.ui.playback.actions.PaddingAction;
+import com.liskovsoft.smartyoutubetv2.tv.ui.playback.actions.TwoStateAction;
 
 /**
  * Displays primary and secondary controls for a {@link PlaybackControlsRow}.
@@ -112,12 +115,33 @@ public class ControlButtonPresenterSelector extends PresenterSelector {
                     vh.mIcon.setPadding(padding, padding, padding, padding);
                 }
             }
+            CharSequence pillText = getPillText(vh.view, action);
             if (vh.mLabel != null) {
-                if (action.getIcon() == null) {
+                if (pillText != null) {
+                    vh.mLabel.setText(pillText);
+                } else if (action.getIcon() == null) {
                     vh.mLabel.setText(action.getLabel1());
                 } else {
                     vh.mLabel.setText(null);
                 }
+                // MOD: the YouTube TV like button shows either the icon or the text
+                vh.mLabel.setVisibility(TextUtils.isEmpty(vh.mLabel.getText()) ? View.GONE : View.VISIBLE);
+            }
+            if (pillText != null || action.getIcon() == null) {
+                vh.mIcon.setVisibility(View.GONE);
+                setHorizontalPadding(vh.view, com.liskovsoft.smartyoutubetv2.tv.R.dimen.player_button_pill_padding);
+            } else {
+                vh.mIcon.setVisibility(View.VISIBLE);
+                restoreHorizontalPadding(vh.view);
+            }
+
+            // MOD: the channel avatar keeps its colors and fills the circle, app icons follow the focus state
+            boolean isAvatar = action instanceof PaddingAction && ((PaddingAction) action).getPadding() > 0;
+            ImageViewCompat.setImageTintList(vh.mIcon, isAvatar ? null :
+                    ContextCompat.getColorStateList(vh.view.getContext(), com.liskovsoft.smartyoutubetv2.tv.R.color.player_button_content));
+            setIconSize(vh, isAvatar);
+            if (isAvatar) {
+                setHorizontalPadding(vh.view, com.liskovsoft.smartyoutubetv2.tv.R.dimen.player_button_avatar_padding);
             }
             CharSequence contentDescription = TextUtils.isEmpty(action.getLabel2())
                     ? action.getLabel1() : action.getLabel2();
@@ -131,6 +155,59 @@ public class ControlButtonPresenterSelector extends PresenterSelector {
                     TooltipCompatHandler.setTooltipText(vh.mFocusableView, action.getLabel1());
                 }
             }
+        }
+
+        /**
+         * MOD: YouTube TV (2025) player: "Description" and "Subscribe" are text pills.
+         */
+        private static CharSequence getPillText(View view, Action action) {
+            int id = (int) action.getId();
+            if (id == com.liskovsoft.smartyoutubetv2.tv.R.id.action_info) {
+                return view.getContext().getString(com.liskovsoft.smartyoutubetv2.tv.R.string.player_description);
+            }
+            if (id == com.liskovsoft.smartyoutubetv2.tv.R.id.action_subscribe && action instanceof PlaybackControlsRow.MultiAction) {
+                boolean subscribed = ((PlaybackControlsRow.MultiAction) action).getIndex() == TwoStateAction.INDEX_ON;
+                return view.getContext().getString(subscribed ?
+                        com.liskovsoft.smartyoutubetv2.tv.R.string.player_subscribed : com.liskovsoft.smartyoutubetv2.tv.R.string.player_subscribe);
+            }
+            return null;
+        }
+
+        private static void setIconSize(ActionViewHolder vh, boolean isAvatar) {
+            ViewGroup.LayoutParams lp = vh.mIcon.getLayoutParams();
+            if (lp == null) {
+                return;
+            }
+            if (vh.mIcon.getTag(com.liskovsoft.smartyoutubetv2.tv.R.id.icon) == null) {
+                vh.mIcon.setTag(com.liskovsoft.smartyoutubetv2.tv.R.id.icon, lp.width);
+            }
+            int size = isAvatar ?
+                    vh.view.getMinimumWidth() - 2 * vh.view.getResources().getDimensionPixelSize(com.liskovsoft.smartyoutubetv2.tv.R.dimen.player_button_avatar_padding) :
+                    (Integer) vh.mIcon.getTag(com.liskovsoft.smartyoutubetv2.tv.R.id.icon);
+            if (size > 0 && lp.width != size) {
+                lp.width = size;
+                lp.height = size;
+                vh.mIcon.setLayoutParams(lp);
+            }
+            if (isAvatar) {
+                vh.mIcon.setPadding(0, 0, 0, 0);
+            }
+        }
+
+        private static void restoreHorizontalPadding(View view) {
+            Object original = view.getTag(com.liskovsoft.smartyoutubetv2.tv.R.id.button);
+            if (original instanceof Integer) {
+                int padding = (Integer) original;
+                view.setPaddingRelative(padding, view.getPaddingTop(), padding, view.getPaddingBottom());
+            }
+        }
+
+        private static void setHorizontalPadding(View view, int dimenId) {
+            if (view.getTag(com.liskovsoft.smartyoutubetv2.tv.R.id.button) == null) {
+                view.setTag(com.liskovsoft.smartyoutubetv2.tv.R.id.button, view.getPaddingStart());
+            }
+            int padding = view.getResources().getDimensionPixelSize(dimenId);
+            view.setPaddingRelative(padding, view.getPaddingTop(), padding, view.getPaddingBottom());
         }
 
         @Override

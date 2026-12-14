@@ -32,9 +32,19 @@ public class IconHeaderItemPresenter extends RowHeaderPresenter {
     private final String mIconUrl;
     private Drawable mDefaultIcon;
 
+    private final boolean mDividerAbove;
+
     public IconHeaderItemPresenter(int resId, String iconUrl) {
+        this(resId, iconUrl, false);
+    }
+
+    /**
+     * @param dividerAbove MOD: YouTube TV (2026) like group separator above the item
+     */
+    public IconHeaderItemPresenter(int resId, String iconUrl, boolean dividerAbove) {
         mResId = resId;
         mIconUrl = iconUrl;
+        mDividerAbove = dividerAbove;
     }
 
     @Override
@@ -47,6 +57,15 @@ public class IconHeaderItemPresenter extends RowHeaderPresenter {
 
         View view = inflater.inflate(R.layout.icon_header_item, null);
         view.setAlpha(mUnselectedAlpha); // Initialize icons to be at half-opacity.
+        // MOD: the focus highlight spans the whole panel (YouTube TV like)
+        ViewGroup.MarginLayoutParams lp = new ViewGroup.MarginLayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMarginEnd(viewGroup.getResources().getDimensionPixelSize(R.dimen.rail_item_margin_end));
+        view.setLayoutParams(lp);
+        View divider = view.findViewById(R.id.header_divider);
+        if (divider != null) {
+            divider.setVisibility(mDividerAbove ? View.VISIBLE : View.GONE);
+        }
 
         return new ViewHolder(view);
     }

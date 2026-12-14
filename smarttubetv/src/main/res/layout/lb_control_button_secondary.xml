@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    MOD: SmartTube extra player button (second row), smaller than the YouTube TV main row. Overrides the leanback layout.
+    The root is the focusable "button": a translucent circle that turns white with a dark icon on focus.
+    With a label and no icon it becomes a text pill ("Description", "Subscribe").
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/button"
+    android:layout_width="wrap_content"
+    android:layout_height="@dimen/player_button_secondary_size"
+    android:minWidth="@dimen/player_button_secondary_size"
+    android:orientation="horizontal"
+    android:gravity="center"
+    android:focusable="true"
+    android:focusableInTouchMode="false"
+    android:background="@drawable/player_button_background"
+    android:stateListAnimator="@animator/player_button_focus"
+    android:paddingStart="@dimen/player_button_secondary_padding"
+    android:paddingEnd="@dimen/player_button_secondary_padding">
+
+    <ImageView
+        android:id="@+id/icon"
+        android:layout_width="@dimen/player_button_secondary_icon_size"
+        android:layout_height="@dimen/player_button_secondary_icon_size"
+        android:duplicateParentState="true"
+        android:scaleType="fitCenter"
+        android:tint="@color/player_button_content" />
+
+    <TextView
+        android:id="@+id/label"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:duplicateParentState="true"
+        android:visibility="gone"
+        android:singleLine="true"
+        android:fontFamily="sans-serif-medium"
+        android:textSize="@dimen/player_button_text_size"
+        android:textColor="@color/player_button_content" />
+
+</LinearLayout>

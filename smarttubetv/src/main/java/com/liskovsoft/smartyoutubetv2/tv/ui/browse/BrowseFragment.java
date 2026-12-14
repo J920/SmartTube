@@ -1,5 +1,6 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.browse;
 
+import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.os.Handler;
@@ -210,11 +211,30 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
                 Presenter presenter = mPresenterMap.get(o.hashCode());
 
                 if (presenter == null) {
-                    presenter = new IconHeaderItemPresenter(getHeaderResId(o), getIconUrl(o));
+                    presenter = new IconHeaderItemPresenter(getHeaderResId(o), getIconUrl(o), hasDividerAbove(o));
                     mPresenterMap.put(o.hashCode(), presenter);
                 }
 
                 return presenter;
+            }
+
+            /**
+             * MOD: YouTube TV (2026) like groups: Home on top, Settings at the bottom.
+             */
+            private boolean hasDividerAbove(Object o) {
+                if (!(o instanceof PageRow)) {
+                    return false;
+                }
+                long id = ((PageRow) o).getHeaderItem().getId();
+                if (id == MediaGroup.TYPE_SETTINGS) {
+                    return true;
+                }
+                int index = mSectionRowAdapter.indexOf(o);
+                if (index > 0) {
+                    Object previous = mSectionRowAdapter.get(index - 1);
+                    return previous instanceof PageRow && ((PageRow) previous).getHeaderItem().getId() == MediaGroup.TYPE_HOME;
+                }
+                return false;
             }
 
             private int getHeaderResId(Object o) {

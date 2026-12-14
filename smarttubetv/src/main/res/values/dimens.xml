@@ -101,8 +101,8 @@
 
     <!-- MOD: YouTube TV like navigation rail (see leanback BrowseSupportFragment) -->
     <!-- Width of the collapsed rail: header padding start + item padding + icon + item padding -->
-    <dimen name="lb_browse_headers_rail_width">96dp</dimen>
-    <dimen name="lb_browse_headers_rail_scrim_width">72dp</dimen>
+    <dimen name="lb_browse_headers_rail_width">92dp</dimen>
+    <dimen name="lb_browse_headers_rail_scrim_width">0dp</dimen>
     <!-- Rail items are highlighted with a pill, not zoomed. Origin: 1.2 -->
     <item format="float" name="lb_browse_header_select_scale" type="dimen">1.0</item>
     <dimen name="rail_padding_start">20dp</dimen>
@@ -112,20 +112,50 @@
     <!-- Shelf titles stay readable (YouTube TV like). Origin: 50% -->
     <item name="lb_browse_header_unselect_alpha" type="fraction">90%</item>
     <dimen name="rail_item_padding_horizontal">14dp</dimen>
-    <dimen name="rail_item_padding_end">22dp</dimen>
-    <dimen name="rail_item_padding_vertical">9dp</dimen>
-    <dimen name="rail_item_icon_size">28dp</dimen>
-    <dimen name="rail_item_label_margin">18dp</dimen>
-    <dimen name="rail_item_text_size">18sp</dimen>
-    <dimen name="rail_item_corner_radius">24dp</dimen>
+    <dimen name="rail_item_padding_end">16dp</dimen>
+    <dimen name="rail_item_padding_vertical">8dp</dimen>
+    <dimen name="rail_item_icon_size">24dp</dimen>
+    <dimen name="rail_item_label_margin">16dp</dimen>
+    <dimen name="rail_item_text_size">17sp</dimen>
+    <dimen name="rail_item_corner_radius">12dp</dimen>
+    <dimen name="rail_divider_margin">8dp</dimen>
+    <!-- Space between the item and the panel end -->
+    <dimen name="rail_item_margin_end">16dp</dimen>
+
+    <!-- MOD: YouTube TV (2025) player -->
+    <dimen name="player_button_size">52dp</dimen>
+    <dimen name="player_button_icon_size">24dp</dimen>
+    <dimen name="player_button_padding">14dp</dimen>
+    <dimen name="player_button_pill_padding">22dp</dimen>
+    <dimen name="player_button_avatar_padding">4dp</dimen>
+    <dimen name="player_button_text_size">16sp</dimen>
+    <dimen name="player_button_spacing">10dp</dimen>
+    <dimen name="player_button_secondary_size">40dp</dimen>
+    <dimen name="player_button_secondary_icon_size">20dp</dimen>
+    <dimen name="player_button_secondary_padding">10dp</dimen>
+    <dimen name="player_title_text_size">30sp</dimen>
+    <dimen name="player_title_resized_text_size">26sp</dimen>
+    <dimen name="player_details_text_size">17sp</dimen>
+    <dimen name="player_title_margin_top">36dp</dimen>
+    <dimen name="player_title_margin_end">220dp</dimen>
+    <dimen name="player_additional_info_margin_top">64dp</dimen>
+    <dimen name="player_progress_inset">8dp</dimen>
+    <dimen name="player_ending_time_margin">16dp</dimen>
+    <dimen name="player_controls_margin_top">6dp</dimen>
+    <dimen name="player_secondary_controls_margin_top">12dp</dimen>
+    <!-- Thin YouTube TV like progress bar. Origin: 6dp -->
+    <dimen name="lb_playback_transport_progressbar_bar_height">3dp</dimen>
+    <dimen name="lb_playback_transport_progressbar_active_bar_height">5dp</dimen>
 
     <!-- MOD: YouTube TV like video cards -->
     <dimen name="card_thumbnail_corner_radius">10dp</dimen>
     <dimen name="card_focus_ring_width">3dp</dimen>
+    <!-- Shelf titles. Origin: 20sp -->
+    <dimen name="shelf_title_text_size">18sp</dimen>
 
     <!-- Browse headers spacing. Origin: 21dp -->
     <!--<dimen name="lb_browse_headers_vertical_spacing">10dp</dimen>-->
-    <dimen name="browse_headers_vertical_spacing">4dp</dimen>
+    <dimen name="browse_headers_vertical_spacing">2dp</dimen>
 
     <!-- Vine card widget values -->
     <dimen name="lb_basic_card_main_width">140dp</dimen>

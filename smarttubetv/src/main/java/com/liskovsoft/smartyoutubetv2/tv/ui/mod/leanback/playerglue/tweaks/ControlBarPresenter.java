@@ -21,6 +21,7 @@ import android.view.ViewGroup;
 import androidx.leanback.R;
 import androidx.leanback.widget.Action;
 import androidx.leanback.widget.ObjectAdapter;
+import androidx.leanback.widget.PlaybackControlsRow;
 import androidx.leanback.widget.Presenter;
 import com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.playerglue.tooltips.ControlButtonPresenterSelector;
 
@@ -159,6 +160,38 @@ class ControlBarPresenter extends Presenter {
             }
             mControlBar.setChildMarginFromCenter(
                     getChildMarginFromCenter(mControlBar.getContext(), adapterSize));
+            updateGroups(adapter, adapterSize);
+        }
+
+        /**
+         * MOD: YouTube TV like player row. Previous, play/pause and next form the centered group.
+         */
+        private void updateGroups(ObjectAdapter adapter, int adapterSize) {
+            int start = -1;
+            int end = -1;
+            int playIndex = -1;
+            for (int i = 0; i < adapterSize && i < MAX_CONTROLS; i++) {
+                Object item = adapter.get(i);
+                if (item instanceof PlaybackControlsRow.SkipPreviousAction
+                        || item instanceof PlaybackControlsRow.PlayPauseAction
+                        || item instanceof PlaybackControlsRow.SkipNextAction) {
+                    if (start == -1) {
+                        start = i;
+                    }
+                    end = i + 1;
+                    if (item instanceof PlaybackControlsRow.PlayPauseAction) {
+                        playIndex = i;
+                    }
+                }
+            }
+
+            if (start >= 0) {
+                mControlBar.setChildMarginFromCenter(0);
+                mControlBar.setGroups(start, end, playIndex >= 0 ? playIndex : start,
+                        mControlBar.getResources().getDimensionPixelSize(com.liskovsoft.smartyoutubetv2.tv.R.dimen.player_button_spacing));
+            } else {
+                mControlBar.setGroups(-1, -1, -1, 0);
+            }
         }
 
         void bindControlToAction(int position, Presenter presenter) {
