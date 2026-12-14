@@ -3,6 +3,7 @@ package com.liskovsoft.smartyoutubetv2.tv.presenter;
 import android.content.Context;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.StateListDrawable;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -98,7 +99,7 @@ public class IconHeaderItemPresenter extends RowHeaderPresenter {
 
                 //ViewUtil.makeMonochrome(iconView);
             } else {
-                Drawable icon = mResId > 0 ? ContextCompat.getDrawable(rootView.getContext(), mResId) : mDefaultIcon;
+                Drawable icon = mResId > 0 ? createRailIcon(rootView.getContext(), mResId) : mDefaultIcon;
                 iconView.setImageDrawable(icon);
             }
         }
@@ -107,6 +108,27 @@ public class IconHeaderItemPresenter extends RowHeaderPresenter {
         if (label != null) {
             label.setText(headerItem.getName());
         }
+    }
+
+    /**
+     * MOD: YouTube TV like rail icon: an outline icon, the filled one for the current section (activated item).
+     */
+    private static Drawable createRailIcon(Context context, int resId) {
+        Drawable filled = ContextCompat.getDrawable(context, resId);
+        int outlineId = 0;
+        try {
+            String name = context.getResources().getResourceEntryName(resId).replaceFirst("^icon_", "");
+            outlineId = context.getResources().getIdentifier("rail_outline_" + name, "drawable", context.getPackageName());
+        } catch (Exception e) {
+            // NOP
+        }
+        if (outlineId == 0 || filled == null) {
+            return filled;
+        }
+        StateListDrawable icon = new StateListDrawable();
+        icon.addState(new int[] {android.R.attr.state_activated}, filled);
+        icon.addState(new int[] {}, ContextCompat.getDrawable(context, outlineId));
+        return icon;
     }
 
     @Override

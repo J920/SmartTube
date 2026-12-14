@@ -199,6 +199,7 @@ public class HeadersSupportFragment extends BaseRowSupportFragment {
         }
         if (mBackgroundColorSet) {
             listView.setBackgroundColor(mBackgroundColor);
+            updateRailBackground(mBackgroundColor);
             updateFadingEdgeToBrandColor(mBackgroundColor);
         } else {
             Drawable d = listView.getBackground();
@@ -207,6 +208,7 @@ public class HeadersSupportFragment extends BaseRowSupportFragment {
             }
         }
         updateListViewVisibility();
+        updateRailLabels(false);
     }
 
     private void updateListViewVisibility() {
@@ -241,6 +243,52 @@ public class HeadersSupportFragment extends BaseRowSupportFragment {
     void setHeadersEnabled(boolean enabled) {
         mHeadersEnabled = enabled;
         updateListViewVisibility();
+        updateRailLabels(true);
+    }
+
+    /**
+     * MOD: the collapsed rail shows only the icons. Views tagged "rail_label" fade in when the rail opens.
+     */
+    private static final String RAIL_LABEL_TAG = "rail_label";
+    private static final int RAIL_LABEL_FADE_MS = 150;
+    private boolean mRailLabelListenerAdded;
+
+    private void updateRailLabels(boolean animate) {
+        if (!isRailEnabled() || getView() == null) {
+            return;
+        }
+        if (!mRailLabelListenerAdded && getVerticalGridView() != null) {
+            mRailLabelListenerAdded = true;
+            getVerticalGridView().addOnChildAttachStateChangeListener(new RecyclerView.OnChildAttachStateChangeListener() {
+                @Override
+                public void onChildViewAttachedToWindow(@NonNull View view) {
+                    applyRailLabelAlpha(view, mHeadersEnabled ? 1f : 0f, false);
+                }
+
+                @Override
+                public void onChildViewDetachedFromWindow(@NonNull View view) {
+                    // NOP
+                }
+            });
+        }
+        applyRailLabelAlpha(getView(), mHeadersEnabled ? 1f : 0f, animate);
+    }
+
+    private static void applyRailLabelAlpha(View view, float alpha, boolean animate) {
+        if (RAIL_LABEL_TAG.equals(view.getTag())) {
+            view.animate().cancel();
+            if (animate) {
+                view.animate().alpha(alpha).setDuration(RAIL_LABEL_FADE_MS).start();
+            } else {
+                view.setAlpha(alpha);
+            }
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                applyRailLabelAlpha(group.getChildAt(i), alpha, animate);
+            }
+        }
     }
 
     void setHeadersGone(boolean gone) {
@@ -297,7 +345,17 @@ public class HeadersSupportFragment extends BaseRowSupportFragment {
 
         if (getVerticalGridView() != null) {
             getVerticalGridView().setBackgroundColor(mBackgroundColor);
+            updateRailBackground(mBackgroundColor);
             updateFadingEdgeToBrandColor(mBackgroundColor);
+        }
+    }
+
+    /**
+     * MOD: the rail may hold more than the list (e.g. account and search on top), so it is painted as a whole.
+     */
+    private void updateRailBackground(int backgroundColor) {
+        if (isRailEnabled() && getView() != null) {
+            getView().setBackgroundColor(backgroundColor);
         }
     }
 

@@ -744,6 +744,7 @@
     <string name="player_description">الوصف</string>
     <string name="player_subscribe">اشتراك</string>
     <string name="player_subscribed">مشترك</string>
+    <string name="rail_sign_in">تسجيل الدخول</string>
     <string name="default_option">الافتراضي</string>
     <string name="preferred_dns">خادم DNS المفضل</string>
     <string name="app_restore_desc">ملاحظة: يجب نسخ ملف zip الخاص بالنسخة الاحتياطية إلى هذا المجلد يدويًا أو عبر مدير الملفات، ثم استخدم \'فتح باستخدام\'</string>

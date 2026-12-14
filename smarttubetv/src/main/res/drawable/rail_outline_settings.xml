@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MOD: YouTube TV like outline icon of a rail section (the current section shows the filled icon) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M18.83,10.47 L20.92,10.83 L20.92,13.17 L18.83,13.53 L17.91,15.75 L19.14,17.49 L17.49,19.14 L15.75,17.91 L13.53,18.83 L13.17,20.92 L10.83,20.92 L10.47,18.83 L8.25,17.91 L6.51,19.14 L4.86,17.49 L6.09,15.75 L5.17,13.53 L3.08,13.17 L3.08,10.83 L5.17,10.47 L6.09,8.25 L4.86,6.51 L6.51,4.86 L8.25,6.09 L10.47,5.17 L10.83,3.08 L13.17,3.08 L13.53,5.17 L15.75,6.09 L17.49,4.86 L19.14,6.51 L17.91,8.25 Z"
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.7"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M9,12 A3,3 0 1 0 15,12 A3,3 0 1 0 9,12 Z"
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.7"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

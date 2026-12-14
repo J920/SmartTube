@@ -114,7 +114,7 @@
     <dimen name="rail_item_width">239dp</dimen>
     <dimen name="rail_padding_top">16dp</dimen>
     <!-- Icons of the other sections in the collapsed rail -->
-    <item name="rail_item_unselect_alpha" type="fraction">85%</item>
+    <item name="rail_item_unselect_alpha" type="fraction">100%</item>
     <!-- Shelf titles stay readable (YouTube TV like). Origin: 50% -->
     <item name="lb_browse_header_unselect_alpha" type="fraction">90%</item>
     <dimen name="rail_item_padding_horizontal">14dp</dimen>
@@ -139,9 +139,9 @@
     <dimen name="player_button_secondary_size">40dp</dimen>
     <dimen name="player_button_secondary_icon_size">20dp</dimen>
     <dimen name="player_button_secondary_padding">10dp</dimen>
-    <dimen name="player_title_text_size">30sp</dimen>
-    <dimen name="player_title_resized_text_size">26sp</dimen>
-    <dimen name="player_details_text_size">17sp</dimen>
+    <dimen name="player_title_text_size">24sp</dimen>
+    <dimen name="player_title_resized_text_size">22sp</dimen>
+    <dimen name="player_details_text_size">15sp</dimen>
     <dimen name="player_title_margin_top">36dp</dimen>
     <dimen name="player_title_margin_end">220dp</dimen>
     <dimen name="player_additional_info_margin_top">64dp</dimen>

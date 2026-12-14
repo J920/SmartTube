@@ -1093,6 +1093,12 @@ public class BrowseSupportFragment extends BaseSupportFragment {
             }
             if (DEBUG) Log.v(TAG, "onFocusSearch focused " + focused + " + direction " + direction);
 
+            // MOD: inside the open rail Up/Down move between its items (rail top included),
+            // they don't jump to the title row
+            if (isHeadersRailEnabled() && mShowingHeaders && direction == View.FOCUS_UP
+                    && mHeadersSupportFragment != null && isDescendant(mHeadersSupportFragment.getView(), focused)) {
+                return null;
+            }
             if (getTitleView() != null && focused != getTitleView()
                     && direction == View.FOCUS_UP) {
                 return getTitleView();
@@ -1127,6 +1133,18 @@ public class BrowseSupportFragment extends BaseSupportFragment {
             }
         }
     };
+
+    private static boolean isDescendant(View parent, View view) {
+        if (parent == null) {
+            return false;
+        }
+        for (View v = view; v != null; v = v.getParent() instanceof View ? (View) v.getParent() : null) {
+            if (v == parent) {
+                return true;
+            }
+        }
+        return false;
+    }
 
     final boolean isHeadersDataReady() {
         return mAdapter != null && mAdapter.size() != 0;
@@ -1471,9 +1489,20 @@ public class BrowseSupportFragment extends BaseSupportFragment {
         containerList = mHeadersSupportFragment.getView();
         lp = (MarginLayoutParams) containerList.getLayoutParams();
         if (isHeadersRailEnabled()) {
-            // MOD: collapsed headers become a narrow icon rail
+            // MOD: collapsed headers become a narrow icon rail. The headers keep their full width and the
+            // dock around them clips them: a narrower headers list would scroll its wider items sideways.
             lp.setMarginStart(0);
-            lp.width = onScreen ? mHeadersFullWidth : mHeadersRailWidth;
+            lp.width = mHeadersFullWidth;
+            View dock = mBrowseFrame != null ? mBrowseFrame.findViewById(R.id.browse_headers_dock) : null;
+            if (dock != null) {
+                ViewGroup.LayoutParams dockLp = dock.getLayoutParams();
+                dockLp.width = onScreen ? mHeadersFullWidth : mHeadersRailWidth;
+                dock.setLayoutParams(dockLp);
+                dock.setPaddingRelative(dock.getPaddingStart(), dock.getPaddingTop(), 0, dock.getPaddingBottom());
+                if (dock instanceof ViewGroup) {
+                    ((ViewGroup) dock).setClipChildren(true);
+                }
+            }
             // The list follows the rail width: lay the items out again at the new width
             final View headersList = mHeadersSupportFragment.getVerticalGridView();
             if (headersList != null) {

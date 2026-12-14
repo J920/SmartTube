@@ -46,6 +46,7 @@
 
         <com.liskovsoft.smartyoutubetv2.tv.ui.widgets.marqueetextviewcompat.HeaderMarqueeTextViewCompat
             android:id="@+id/header_label"
+            android:tag="rail_label"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="@dimen/rail_item_label_margin"
