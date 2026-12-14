@@ -161,6 +161,23 @@
     <dimen name="search_pill_label_padding_end">28dp</dimen>
     <dimen name="search_pill_text_size">17sp</dimen>
 
+    <!-- MOD: YouTube TV like search keyboard -->
+    <dimen name="search_keyboard_key_size">44dp</dimen>
+    <dimen name="search_keyboard_side_key_width">64dp</dimen>
+    <dimen name="search_keyboard_key_corner_radius">8dp</dimen>
+    <dimen name="search_keyboard_letter_text_size">20sp</dimen>
+    <dimen name="search_keyboard_side_text_size">16sp</dimen>
+    <dimen name="search_keyboard_side_gap">12dp</dimen>
+    <dimen name="search_keyboard_actions_gap">12dp</dimen>
+    <dimen name="search_keyboard_actions_spacing">8dp</dimen>
+    <dimen name="search_keyboard_action_height">36dp</dimen>
+    <dimen name="search_keyboard_action_padding">18dp</dimen>
+    <dimen name="search_keyboard_action_text_size">15sp</dimen>
+    <dimen name="search_keyboard_margin_top">104dp</dimen>
+    <dimen name="search_keyboard_margin_end">48dp</dimen>
+    <!-- Room the results leave for the keyboard (7 keys + side column + gaps) -->
+    <dimen name="search_keyboard_area_width">440dp</dimen>
+
     <!-- MOD: YouTube TV like video cards -->
     <dimen name="card_thumbnail_corner_radius">8dp</dimen>
     <dimen name="card_focus_ring_width">3dp</dimen>

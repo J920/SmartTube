@@ -14,6 +14,10 @@ import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.util.Log;
 import android.view.LayoutInflater;
+import android.view.Gravity;
+import android.view.ViewTreeObserver;
+import android.content.Context;
+import com.liskovsoft.smartyoutubetv2.tv.ui.widgets.search.SearchKeyboardView;
 import android.view.View;
 import android.view.View.OnFocusChangeListener;
 import android.view.ViewGroup;
@@ -454,7 +458,73 @@ public class SearchSupportFragment extends Fragment {
         if (null != mProvider) {
             onSetSearchResultProvider();
         }
+        addSearchKeyboard(root);
         return root;
+    }
+
+    // MOD: YouTube TV like on-screen keyboard
+    private SearchKeyboardView mSearchKeyboard;
+    private View mResultsFrame;
+    private ViewTreeObserver.OnGlobalFocusChangeListener mKeyboardFocusListener;
+
+    private void addSearchKeyboard(View root) {
+        if (!(root instanceof FrameLayout) || mSearchTextEditor == null) {
+            return;
+        }
+        Context context = root.getContext();
+        mSearchKeyboard = new SearchKeyboardView(context);
+        mSearchKeyboard.setTarget(mSearchTextEditor, () -> submitQuery(getSearchBarText()));
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.END);
+        lp.topMargin = getResources().getDimensionPixelSize(com.liskovsoft.smartyoutubetv2.tv.R.dimen.search_keyboard_margin_top);
+        lp.setMarginEnd(getResources().getDimensionPixelSize(com.liskovsoft.smartyoutubetv2.tv.R.dimen.search_keyboard_margin_end));
+        ((FrameLayout) root).addView(mSearchKeyboard, lp);
+
+        mResultsFrame = root.findViewById(R.id.lb_results_frame);
+        setSearchKeyboardVisible(true);
+
+        // The keyboard stays while typing and leaves the whole screen to the results once they are browsed
+        mKeyboardFocusListener = (oldFocus, newFocus) -> {
+            if (newFocus == null || mResultsFrame == null) {
+                return;
+            }
+            if (isDescendant(mResultsFrame, newFocus)) {
+                // Nothing to browse yet: go to the keyboard instead
+                if ((mResultAdapter == null || mResultAdapter.size() == 0)
+                        && mSearchKeyboard.getVisibility() == View.VISIBLE) {
+                    mSearchKeyboard.requestFocus();
+                }
+            } else if (isDescendant(mSearchBar, newFocus)) {
+                // Back to typing
+                setSearchKeyboardVisible(true);
+            }
+        };
+        root.getViewTreeObserver().addOnGlobalFocusChangeListener(mKeyboardFocusListener);
+    }
+
+    private void setSearchKeyboardVisible(boolean visible) {
+        if (mSearchKeyboard == null) {
+            return;
+        }
+        mSearchKeyboard.setVisibility(visible ? View.VISIBLE : View.GONE);
+        if (mResultsFrame != null && mResultsFrame.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+            ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) mResultsFrame.getLayoutParams();
+            int marginEnd = visible ? getResources().getDimensionPixelSize(
+                    com.liskovsoft.smartyoutubetv2.tv.R.dimen.search_keyboard_area_width) : 0;
+            if (lp.getMarginEnd() != marginEnd) {
+                lp.setMarginEnd(marginEnd);
+                mResultsFrame.setLayoutParams(lp);
+            }
+        }
+    }
+
+    private static boolean isDescendant(View parent, View view) {
+        for (View v = view; v != null; v = v.getParent() instanceof View ? (View) v.getParent() : null) {
+            if (v == parent) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void resultsAvailable() {
@@ -857,6 +927,8 @@ public class SearchSupportFragment extends Fragment {
         }
 
         queryComplete();
+        // MOD: the results take the whole screen once the search is submitted
+        setSearchKeyboardVisible(false);
         if (null != mProvider) {
             mProvider.onQueryTextSubmit(query);
         }
