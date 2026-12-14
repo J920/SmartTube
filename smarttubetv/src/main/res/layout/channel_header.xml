@@ -1,16 +1,71 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/lb_search_frame"
+<!--
+    MOD: YouTube TV like channel header:
+    the search bar on top, then the channel info (avatar, name, subscribers).
+    ChannelHeaderPresenter looks up lb_search_bar; the info block is filled from the channel data.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:clipChildren="false"
-    >
-    <androidx.leanback.widget.SearchBar
-        android:id="@+id/lb_search_bar"
-        android:layout_marginTop="@dimen/lb_search_bar_padding_top"
-        android:layout_marginBottom="@dimen/lb_search_bar_padding_top"
-        android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:clipChildren="false">
+
+    <FrameLayout
+        android:id="@+id/lb_search_frame"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:clipChildren="false"
-        />
-</FrameLayout>
+        android:clipChildren="false">
+        <androidx.leanback.widget.SearchBar
+            android:id="@+id/lb_search_bar"
+            android:layout_marginTop="@dimen/lb_search_bar_padding_top"
+            android:layout_marginBottom="@dimen/lb_search_bar_padding_top"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:clipChildren="false"
+            />
+    </FrameLayout>
+
+    <LinearLayout
+        android:id="@+id/channel_info"
+        android:visibility="gone"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingStart="@dimen/channel_info_padding_start"
+        android:paddingTop="@dimen/channel_info_padding_vertical"
+        android:paddingBottom="@dimen/channel_info_padding_vertical">
+
+        <ImageView
+            android:id="@+id/channel_avatar"
+            android:layout_width="@dimen/channel_avatar_size"
+            android:layout_height="@dimen/channel_avatar_size"
+            android:scaleType="centerCrop"
+            android:contentDescription="@null" />
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/channel_info_text_margin"
+            android:orientation="vertical">
+            <TextView
+                android:id="@+id/channel_name"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:singleLine="true"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif-medium"
+                android:textStyle="bold"
+                android:textColor="@color/yt_text_primary"
+                android:textSize="@dimen/channel_name_text_size" />
+            <TextView
+                android:id="@+id/channel_details"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:singleLine="true"
+                android:ellipsize="end"
+                android:textColor="@color/yt_text_secondary"
+                android:textSize="@dimen/channel_details_text_size" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

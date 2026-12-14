@@ -12,6 +12,9 @@ import android.text.TextWatcher;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
+import com.bumptech.glide.Glide;
+import android.widget.TextView;
+import android.widget.ImageView;
 import android.view.View.OnFocusChangeListener;
 import android.view.ViewGroup;
 
@@ -59,6 +62,19 @@ public class ChannelHeaderPresenter extends RowPresenter {
         boolean onSearchSubmit(String query);
         void onSearchSettingsClicked();
         String getChannelTitle();
+
+        // MOD: YouTube TV like channel info under the search bar
+        default String getChannelName() {
+            return null;
+        }
+
+        default String getChannelDetails() {
+            return null;
+        }
+
+        default String getChannelAvatarUrl() {
+            return null;
+        }
     }
 
     public static class ChannelHeaderCallback extends Row implements ChannelHeaderProvider {
@@ -161,6 +177,7 @@ public class ChannelHeaderPresenter extends RowPresenter {
         SearchOrbView searchSettingsOrbView = searchBar.findViewById(R.id.search_settings_orb);
         String channelName = provider.getChannelTitle();
         searchBar.setTitle(channelName != null ? channelName : context.getString(R.string.content_type_channel));
+        bindChannelInfo(vh.view, provider);
         switch (SearchData.instance(context).getSpeechRecognizerType()) {
             case SearchData.SPEECH_RECOGNIZER_SYSTEM:
                 // NOP
@@ -398,6 +415,39 @@ public class ChannelHeaderPresenter extends RowPresenter {
             Speech.getInstance().stopListening();
         } catch (IllegalArgumentException | NoSuchMethodError e) { // Speech service not registered/Android 4 (no such method)
             e.printStackTrace();
+        }
+    }
+
+    /**
+     * MOD: YouTube TV like channel info: avatar, name and subscribers under the search bar.
+     */
+    private static void bindChannelInfo(View header, ChannelHeaderProvider provider) {
+        View info = header.findViewById(R.id.channel_info);
+        if (info == null) {
+            return;
+        }
+        String name = provider.getChannelName();
+        if (name == null) {
+            info.setVisibility(View.GONE);
+            return;
+        }
+        info.setVisibility(View.VISIBLE);
+        ((TextView) header.findViewById(R.id.channel_name)).setText(name);
+        TextView details = header.findViewById(R.id.channel_details);
+        String detailsText = provider.getChannelDetails();
+        details.setText(detailsText);
+        details.setVisibility(detailsText != null ? View.VISIBLE : View.GONE);
+        ImageView avatar = header.findViewById(R.id.channel_avatar);
+        String avatarUrl = provider.getChannelAvatarUrl();
+        if (avatarUrl != null) {
+            avatar.setVisibility(View.VISIBLE);
+            Glide.with(header.getContext())
+                    .load(avatarUrl)
+                    .apply(ViewUtil.glideOptions())
+                    .circleCrop()
+                    .into(avatar);
+        } else {
+            avatar.setVisibility(View.GONE);
         }
     }
 

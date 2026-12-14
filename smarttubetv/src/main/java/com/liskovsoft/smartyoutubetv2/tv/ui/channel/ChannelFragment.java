@@ -1,5 +1,6 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.channel;
 
+import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import android.os.Bundle;
 import android.view.ViewGroup;
 import androidx.annotation.NonNull;
@@ -60,6 +61,25 @@ public class ChannelFragment extends MultipleRowsFragment implements ChannelView
                     String subs = mChannelPresenter.getChannel().subscriberCount;
 
                     return Helpers.toString(YouTubeHelper.createInfo(Helpers.firstNonNull(author, title), subs));
+                }
+
+                @Override
+                public String getChannelName() {
+                    Video channel = mChannelPresenter.getChannel();
+                    return channel != null ? Helpers.firstNonNull(channel.getAuthor(), channel.getTitle()) : null;
+                }
+
+                @Override
+                public String getChannelDetails() {
+                    Video channel = mChannelPresenter.getChannel();
+                    return channel != null ? channel.subscriberCount : null;
+                }
+
+                @Override
+                public String getChannelAvatarUrl() {
+                    Video channel = mChannelPresenter.getChannel();
+                    // Only a channel item carries the channel avatar. A video (e.g. opened from the player) has its thumbnail.
+                    return channel != null && channel.isChannel() ? channel.cardImageUrl : null;
                 }
             });
         }
