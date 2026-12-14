@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MOD: check boxes and radio buttons stay visible on the light focused row -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true" android:color="@color/yt_rail_pill_content" />
+    <item android:color="@color/yt_text_primary" />
+</selector>

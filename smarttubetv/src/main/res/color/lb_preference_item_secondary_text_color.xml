@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MOD: YouTube TV like dialog rows: secondary text -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true" android:color="#FF5F5F5F" />
+    <item android:color="@color/yt_text_secondary" />
+</selector>

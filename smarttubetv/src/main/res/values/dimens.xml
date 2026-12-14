@@ -178,6 +178,10 @@
     <!-- Room the results leave for the keyboard (7 keys + side column + gaps) -->
     <dimen name="search_keyboard_area_width">440dp</dimen>
 
+    <!-- MOD: YouTube TV like dialog rows -->
+    <dimen name="dialog_item_inset">12dp</dimen>
+    <dimen name="dialog_item_inset_vertical">2dp</dimen>
+
     <!-- MOD: YouTube TV like video cards -->
     <dimen name="card_thumbnail_corner_radius">8dp</dimen>
     <dimen name="card_focus_ring_width">3dp</dimen>
