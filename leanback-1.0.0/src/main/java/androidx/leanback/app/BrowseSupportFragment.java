@@ -1392,6 +1392,12 @@ public class BrowseSupportFragment extends BaseSupportFragment {
                     getResources().getInteger(R.integer.lb_browse_headers_transition_duration));
             TransitionHelper.setInterpolator(mHeadersTransition, RAIL_INTERPOLATOR);
             TransitionHelper.addTarget(mHeadersTransition, dock);
+            // MOD: RTL: the dock grows from its right edge, so the headers inside it move from a negative left
+            // to 0. Animate them too or the icons jump off the rail during the transition (no-op in LTR).
+            View headers = mHeadersSupportFragment != null ? mHeadersSupportFragment.getView() : null;
+            if (headers != null) {
+                TransitionHelper.addTarget(mHeadersTransition, headers);
+            }
         } else {
             mHeadersTransition = TransitionHelper.loadTransition(getContext(),
                     mShowingHeaders
