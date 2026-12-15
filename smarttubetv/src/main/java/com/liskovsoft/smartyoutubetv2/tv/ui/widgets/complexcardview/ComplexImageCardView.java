@@ -14,6 +14,9 @@ import com.liskovsoft.smartyoutubetv2.tv.util.ViewUtil;
 
 public class ComplexImageCardView extends ImageCardView {
     private ComplexImageView mComplexImageView;
+    // MOD: looked up once, the focus handlers use them on every D-pad move
+    private TextView mTitleView;
+    private TextView mContentView;
     private Handler mHandler;
     private boolean mIsCardTextAutoScrollEnabled;
     private boolean mIsBadgeEnabled;
@@ -39,15 +42,31 @@ public class ComplexImageCardView extends ImageCardView {
 
     private void init() {
         mComplexImageView = findViewById(R.id.main_image_wrapper);
+        mTitleView = findViewById(R.id.title_text);
+        mContentView = findViewById(R.id.content_text);
         mHandler = new Handler(Looper.getMainLooper());
     }
 
+    /**
+     * MOD: cached title view (null when the card type has no title)
+     */
+    public TextView getTitleView() {
+        return mTitleView;
+    }
+
+    /**
+     * MOD: cached content view (null when the card type has no content)
+     */
+    public TextView getContentView() {
+        return mContentView;
+    }
+
     private void enableTitleAnimation(boolean enable) {
-        enableTextAnimation(findViewById(R.id.title_text), enable);
+        enableTextAnimation(mTitleView, enable);
     }
 
     private void enableContentAnimation(boolean enable) {
-        enableTextAnimation(findViewById(R.id.content_text), enable);
+        enableTextAnimation(mContentView, enable);
     }
 
     private void enableTextAnimation(TextView view, boolean enable) {
@@ -148,7 +167,7 @@ public class ComplexImageCardView extends ImageCardView {
     }
 
     public void setTitleLinesNum(int lines) {
-        TextView titleView = findViewById(R.id.title_text);
+        TextView titleView = mTitleView;
 
         if (titleView == null || lines <= 0) {
             return;
@@ -169,7 +188,7 @@ public class ComplexImageCardView extends ImageCardView {
     }
 
     public void setContentLinesNum(int lines) {
-        TextView contentView = findViewById(R.id.content_text);
+        TextView contentView = mContentView;
 
         if (contentView == null || lines <= 0) {
             return;
@@ -190,16 +209,16 @@ public class ComplexImageCardView extends ImageCardView {
     }
 
     public void setTextScrollSpeed(float speed) {
-        ViewUtil.setTextScrollSpeed(findViewById(R.id.title_text), speed);
-        ViewUtil.setTextScrollSpeed(findViewById(R.id.content_text), speed);
+        ViewUtil.setTextScrollSpeed(mTitleView, speed);
+        ViewUtil.setTextScrollSpeed(mContentView, speed);
     }
 
     public void enableTitle(boolean enabled) {
-        ViewUtil.enableView(findViewById(R.id.title_text), enabled);
+        ViewUtil.enableView(mTitleView, enabled);
     }
 
     public void enableContent(boolean enabled) {
-        ViewUtil.enableView(findViewById(R.id.content_text), enabled);
+        ViewUtil.enableView(mContentView, enabled);
     }
 
     /**

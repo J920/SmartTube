@@ -1,7 +1,9 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.browse.video;
 
 import android.os.Bundle;
+import android.view.View;
 import android.widget.Toast;
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.leanback.app.RowsSupportFragment;
 import androidx.leanback.widget.ArrayObjectAdapter;
@@ -21,7 +23,6 @@ import com.liskovsoft.sharedutils.mylogger.Log;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.VideoGroup;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.interfaces.VideoGroupPresenter;
-import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
 import com.liskovsoft.smartyoutubetv2.tv.adapter.VideoGroupObjectAdapter;
 import com.liskovsoft.smartyoutubetv2.tv.presenter.ChannelHeaderPresenter;
 import com.liskovsoft.smartyoutubetv2.tv.presenter.ChannelHeaderPresenter.ChannelHeaderCallback;
@@ -67,6 +68,15 @@ public abstract class MultipleRowsFragment extends RowsSupportFragment implement
         applyPendingUpdates();
     }
 
+    @Override
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
+
+        if (ViewUtil.isCardFocusRingEnabled(getContext())) {
+            ViewUtil.disableItemAnimations(getVerticalGridView());
+        }
+    }
+
     protected void addHeader(ChannelHeaderCallback callback) {
         mChannelHeaderCallback = callback;
     }
@@ -91,9 +101,7 @@ public abstract class MultipleRowsFragment extends RowsSupportFragment implement
 
         if (mRowsAdapter == null) {
             mRowPresenter = new CustomListRowPresenter();
-            mRowPresenter.enableChildRoundedCorners(getMainUIData().isUiTweakEnabled(MainUIData.UI_TWEAK_ROUNDED_CORNERS));
-            // MOD: YouTube TV like cards have no box under the text, so the shadow would show as one
-            mRowPresenter.setShadowEnabled(!ViewUtil.isCardFocusRingEnabled(getContext()));
+            ViewUtil.applyCardStyle(getContext(), mRowPresenter);
 
             ClassPresenterSelector presenterSelector = new ClassPresenterSelector();
             presenterSelector.addClassPresenter(ListRow.class, mRowPresenter);
@@ -320,10 +328,6 @@ public abstract class MultipleRowsFragment extends RowsSupportFragment implement
                 mRowPresenter.freeze(vh, freeze);
             }
         }
-    }
-
-    private MainUIData getMainUIData() {
-        return MainUIData.instance(getContext());
     }
 
     private final class ItemViewLongPressedListener implements OnItemLongPressedListener {

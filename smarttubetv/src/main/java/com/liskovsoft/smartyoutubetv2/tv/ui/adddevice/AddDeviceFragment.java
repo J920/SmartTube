@@ -10,6 +10,7 @@ import androidx.leanback.widget.GuidedAction;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.AddDevicePresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.views.AddDeviceView;
 import com.liskovsoft.smartyoutubetv2.tv.R;
+import com.liskovsoft.smartyoutubetv2.tv.util.ViewUtil;
 
 import java.util.List;
 
@@ -23,6 +24,11 @@ public class AddDeviceFragment extends GuidedStepSupportFragment implements AddD
 
         mAddDevicePresenter = AddDevicePresenter.instance(getContext());
         mAddDevicePresenter.setView(this);
+    }
+
+    @Override
+    public int onProvideTheme() {
+        return ViewUtil.getGuidedStepTheme(getContext()); // MOD: YouTube TV like page
     }
 
     @Override

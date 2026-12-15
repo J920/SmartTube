@@ -356,4 +356,33 @@
         <item name="android:taskCloseExitAnimation">@anim/yt_fade_out</item>
     </style>
     <!--  End Color scheme: YouTube TV  -->
+
+    <!-- MOD: YouTube TV like sign-in and add device pages (GuidedStep fragments, see ViewUtil.getGuidedStepTheme) -->
+    <style name="App.Theme.YouTube.GuidedStep" parent="App.Theme.Leanback.GuidedStep">
+        <item name="guidedStepBackground">@color/yt_background</item>
+        <item name="guidedActionsBackground">@color/yt_background</item>
+        <item name="guidedActionsBackgroundDark">@color/yt_background</item>
+        <!-- Flat panel: no shadow to draw -->
+        <item name="guidedActionsElevation">0dp</item>
+        <item name="guidedActionItemContainerStyle">@style/YouTubeGuidedAction.Container</item>
+        <item name="guidedActionItemContentStyle">@style/YouTubeGuidedAction.Content</item>
+        <item name="guidedActionItemTitleStyle">@style/YouTubeGuidedAction.Title</item>
+        <item name="guidedActionItemDescriptionStyle">@style/YouTubeGuidedAction.Description</item>
+    </style>
+    <!-- The action row is the focus pill of the dialogs, its text follows the focus of the row -->
+    <style name="YouTubeGuidedAction.Container" parent="Widget.Leanback.GuidedActionItemContainerStyle">
+        <item name="android:foreground">@null</item>
+        <item name="android:background">@drawable/dialog_item_background</item>
+    </style>
+    <style name="YouTubeGuidedAction.Content" parent="Widget.Leanback.GuidedActionItemContentStyle">
+        <item name="android:duplicateParentState">true</item>
+    </style>
+    <style name="YouTubeGuidedAction.Title" parent="Widget.Leanback.GuidedActionItemTitleStyle">
+        <item name="android:duplicateParentState">true</item>
+        <item name="android:textColor">@color/yt_on_pill_content</item>
+    </style>
+    <style name="YouTubeGuidedAction.Description" parent="Widget.Leanback.GuidedActionItemDescriptionStyle">
+        <item name="android:duplicateParentState">true</item>
+        <item name="android:textColor">@color/yt_on_pill_content</item>
+    </style>
 </resources>

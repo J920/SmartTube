@@ -1,12 +1,12 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.browse.settings;
 
+import android.graphics.Rect;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.TextView;
-import androidx.core.content.ContextCompat;
 import androidx.leanback.widget.VerticalGridView;
 import android.widget.Toast;
 import androidx.annotation.Nullable;
@@ -21,7 +21,6 @@ import com.liskovsoft.smartyoutubetv2.common.app.models.data.SettingsGroup;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.SettingsItem;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.BrowsePresenter;
 import com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData;
-import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
 import com.liskovsoft.smartyoutubetv2.common.utils.SimpleEditDialog;
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
 import com.liskovsoft.smartyoutubetv2.tv.R;
@@ -43,6 +42,12 @@ public class SettingsGridFragment extends GridFragment implements SettingsSectio
     private UriBackgroundManager mBackgroundManager;
     private final List<SettingsGroup> mPendingUpdates = new ArrayList<>();
     private View mDetailsPanel;
+    // MOD: details views, looked up once (showDetails runs on every focus move)
+    private ImageView mDetailsIcon;
+    private TextView mDetailsTitle;
+    private TextView mDetailsDescription;
+    private View mDetailsDivider;
+    private final Rect mRowRect = new Rect();
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
@@ -82,13 +87,16 @@ public class SettingsGridFragment extends GridFragment implements SettingsSectio
             mDetailsPanel = LayoutInflater.from(view.getContext()).inflate(R.layout.settings_details_panel, (ViewGroup) view, false);
             ((ViewGroup) view).addView(mDetailsPanel);
             mDetailsPanel.setVisibility(View.INVISIBLE);
+            mDetailsIcon = mDetailsPanel.findViewById(R.id.settings_details_icon);
+            mDetailsTitle = mDetailsPanel.findViewById(R.id.settings_details_title);
+            mDetailsDescription = mDetailsPanel.findViewById(R.id.settings_details_description);
+            mDetailsDivider = mDetailsPanel.findViewById(R.id.settings_details_divider);
             view.post(this::positionDetailsPanel);
-            // The section slides in and its margin animates with the rail: follow the list
-            View.OnLayoutChangeListener follow = (v, l, t, r, b, ol, ot, or, ob) -> positionDetailsPanel();
-            view.addOnLayoutChangeListener(follow);
+            // The section slides in and its margin animates with the rail: follow the list.
+            // One listener on the root is enough: the grid and row layouts reach the root too.
+            view.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> positionDetailsPanel());
             View grid = view.findViewById(R.id.browse_grid);
             if (grid != null) {
-                grid.addOnLayoutChangeListener(follow);
                 // The list column sits on the reading start side: right in Arabic (the leanback grid itself
                 // always lays its single column out from the left)
                 if (grid.getLayoutParams() instanceof android.widget.FrameLayout.LayoutParams) {
@@ -106,6 +114,10 @@ public class SettingsGridFragment extends GridFragment implements SettingsSectio
     public void onDestroyView() {
         super.onDestroyView();
         mDetailsPanel = null;
+        mDetailsIcon = null;
+        mDetailsTitle = null;
+        mDetailsDescription = null;
+        mDetailsDivider = null;
     }
 
     /**
@@ -120,26 +132,24 @@ public class SettingsGridFragment extends GridFragment implements SettingsSectio
         VerticalGridView grid = getView().findViewById(R.id.browse_grid);
         View row = grid != null && grid.getChildCount() > 0 ? grid.getChildAt(0) : null;
         if (row == null || row.getWidth() == 0) {
-            getView().postDelayed(this::positionDetailsPanel, 100);
-            return;
+            return; // MOD: the root layout listener calls again once the first row is laid out
         }
 
         // Layout positions: not moved by the slide-in animation of the section
         ViewGroup root = (ViewGroup) mDetailsPanel.getParent();
-        android.graphics.Rect rowRect = new android.graphics.Rect(0, 0, row.getWidth(), row.getHeight());
-        root.offsetDescendantRectToMyCoords(row, rowRect);
+        mRowRect.set(0, 0, row.getWidth(), row.getHeight());
+        root.offsetDescendantRectToMyCoords(row, mRowRect);
         int rootWidth = root.getWidth();
-        int rowLeft = rowRect.left;
-        int rowRight = rowRect.right;
+        int rowLeft = mRowRect.left;
+        int rowRight = mRowRect.right;
         int gap = getResources().getDimensionPixelSize(R.dimen.settings_details_gap);
         boolean listOnLeft = rowLeft + row.getWidth() / 2 < rootWidth / 2;
 
-        View divider = mDetailsPanel.findViewById(R.id.settings_details_divider);
-        android.widget.FrameLayout.LayoutParams dividerLp = (android.widget.FrameLayout.LayoutParams) divider.getLayoutParams();
+        android.widget.FrameLayout.LayoutParams dividerLp = (android.widget.FrameLayout.LayoutParams) mDetailsDivider.getLayoutParams();
         int dividerGravity = listOnLeft ? android.view.Gravity.LEFT : android.view.Gravity.RIGHT;
         if (dividerLp.gravity != dividerGravity) {
             dividerLp.gravity = dividerGravity;
-            divider.setLayoutParams(dividerLp);
+            mDetailsDivider.setLayoutParams(dividerLp);
         }
 
         int left = listOnLeft ? rowRight + gap : 0;
@@ -154,26 +164,20 @@ public class SettingsGridFragment extends GridFragment implements SettingsSectio
             return;
         }
 
-        ImageView icon = mDetailsPanel.findViewById(R.id.settings_details_icon);
-        TextView title = mDetailsPanel.findViewById(R.id.settings_details_title);
-        TextView description = mDetailsPanel.findViewById(R.id.settings_details_description);
-        View content = mDetailsPanel.findViewById(R.id.settings_details_content);
-
         if (item.imageResId > 0) {
-            icon.setImageDrawable(ContextCompat.getDrawable(mDetailsPanel.getContext(), item.imageResId));
-            icon.setVisibility(View.VISIBLE);
+            mDetailsIcon.setImageResource(item.imageResId); // skips the decode when the icon is the same
+            mDetailsIcon.setVisibility(View.VISIBLE);
         } else {
-            icon.setVisibility(View.INVISIBLE);
+            mDetailsIcon.setVisibility(View.INVISIBLE);
         }
-        title.setText(item.title);
-        description.setText(item.description);
-        description.setVisibility(item.description != null ? View.VISIBLE : View.GONE);
+        mDetailsTitle.setText(item.title);
+        mDetailsDescription.setText(item.description);
+        mDetailsDescription.setVisibility(item.description != null ? View.VISIBLE : View.GONE);
 
+        // MOD: instant swap like YouTube TV (a fade here restarted on every D-pad move)
         if (mDetailsPanel.getVisibility() != View.VISIBLE) {
             mDetailsPanel.setVisibility(View.VISIBLE);
         }
-        content.setAlpha(0.4f);
-        content.animate().alpha(1f).setDuration(150).start();
     }
 
     private void setupEventListeners() {
@@ -195,13 +199,14 @@ public class SettingsGridFragment extends GridFragment implements SettingsSectio
                 protected void initializeGridViewHolder(ViewHolder vh) {
                     super.initializeGridViewHolder(vh);
                     vh.getGridView().setVerticalSpacing(rowSpacing);
+                    ViewUtil.disableItemAnimations(vh.getGridView());
                 }
             };
             presenter.setShadowEnabled(false);
             presenter.setNumberOfColumns(1);
         } else {
             presenter = new VerticalGridPresenter(ViewUtil.FOCUS_ZOOM_FACTOR, ViewUtil.FOCUS_DIMMER_ENABLED);
-            presenter.enableChildRoundedCorners(getMainUIData().isUiTweakEnabled(MainUIData.UI_TWEAK_ROUNDED_CORNERS));
+            ViewUtil.applyCardStyle(getContext(), presenter);
             presenter.setNumberOfColumns(GridFragmentHelper.getMaxColsNum(getContext(), R.dimen.settings_card_width));
         }
         setGridPresenter(presenter);
@@ -244,10 +249,6 @@ public class SettingsGridFragment extends GridFragment implements SettingsSectio
                 mSettingsAdapter.add(item);
             }
         }
-    }
-
-    private MainUIData getMainUIData() {
-        return MainUIData.instance(getContext());
     }
 
     private GeneralData getGeneralData() {

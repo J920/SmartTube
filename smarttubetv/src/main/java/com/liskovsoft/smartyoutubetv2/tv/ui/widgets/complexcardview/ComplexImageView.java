@@ -94,7 +94,7 @@ public class ComplexImageView extends RelativeLayout {
      */
     public void setFocusRingVisible(boolean visible) {
         if (mFocusRing != null) {
-            mFocusRing.setVisibility(visible ? View.VISIBLE : View.GONE);
+            mFocusRing.setVisibility(visible ? View.VISIBLE : View.INVISIBLE); // MOD: INVISIBLE only redraws, GONE would re-layout the card on every focus move
         }
     }
 

@@ -6,7 +6,6 @@ import android.graphics.Bitmap;
 import android.graphics.drawable.Drawable;
 import android.os.Build.VERSION;
 import android.util.Pair;
-import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
 import androidx.annotation.Nullable;
@@ -102,36 +101,39 @@ public class VideoCardPresenter extends LongClickPresenter {
         //}
         if (mIsFocusRingEnabled) {
             cardView.setThumbnailCornerRadius(context.getResources().getDimension(R.dimen.card_thumbnail_corner_radius));
+            // MOD: set once, focus changes only touch the title colour and the ring
+            cardView.setInfoAreaBackground(null);
+            setTextColor(cardView.getContentView(), mSecondaryTextColor);
         }
         updateCardBackgroundColor(cardView, false);
         return new ViewHolder(cardView);
     }
 
     private void updateCardBackgroundColor(ComplexImageCardView view, boolean selected) {
-        int backgroundColor = selected ? mSelectedBackgroundColor : mDefaultBackgroundColor;
         int textColor = selected ? mSelectedTextColor : mDefaultTextColor;
+
+        if (mIsFocusRingEnabled) {
+            // MOD: the info background and the content colour never change in the ring mode
+            setTextColor(view.getTitleView(), textColor);
+            view.setFocusRingVisible(selected);
+            return;
+        }
+
+        int backgroundColor = selected ? mSelectedBackgroundColor : mDefaultBackgroundColor;
 
         // Both background colors should be set because the view's
         // background is temporarily visible during animations.
         // NOTE: has visual bug with rounded corners
         //view.setBackgroundColor(backgroundColor);
 
-        View infoField = view.findViewById(R.id.info_field);
-        if (infoField != null) {
-            infoField.setBackgroundColor(backgroundColor);
-        }
+        view.setInfoAreaBackgroundColor(backgroundColor);
+        setTextColor(view.getTitleView(), textColor);
+        setTextColor(view.getContentView(), textColor);
+    }
 
-        TextView titleText = view.findViewById(R.id.title_text);
-        if (titleText != null) {
-            titleText.setTextColor(textColor);
-        }
-        TextView contentText = view.findViewById(R.id.content_text);
-        if (contentText != null) {
-            contentText.setTextColor(mIsFocusRingEnabled ? mSecondaryTextColor : textColor);
-        }
-
-        if (mIsFocusRingEnabled) {
-            view.setFocusRingVisible(selected);
+    private static void setTextColor(TextView textView, int color) {
+        if (textView != null) {
+            textView.setTextColor(color);
         }
     }
 
@@ -178,7 +180,8 @@ public class VideoCardPresenter extends LongClickPresenter {
                 //.asBitmap() // disable animation (webp, gif)
                 .load(ClickbaitRemover.updateThumbnail(video, mThumbQuality))
                 //.placeholder(mDefaultCardImage)
-                .apply(ViewUtil.glideOptions())
+                // MOD: static thumbnails keep Glide's memory cache (glideOptions() is for the animated preview only),
+                // so scrolling back to a card doesn't decode the image again
                 // improve image compression on low end devices
                 .override(mWidth, mHeight)
                 // com.liskovsoft.smartyoutubetv2.tv.util.CacheGlideModule
@@ -190,7 +193,7 @@ public class VideoCardPresenter extends LongClickPresenter {
                     Glide.with(context)
                         .load(video.cardImageUrl) // always working
                         //.placeholder(mDefaultCardImage)
-                        .apply(ViewUtil.glideOptions())
+                        .diskCacheStrategy(VERSION.SDK_INT > 21 ? DiskCacheStrategy.ALL : DiskCacheStrategy.NONE)
                         .listener(mErrorListener)
                         .error(R.drawable.card_placeholder) // R.color.lb_grey
                 )

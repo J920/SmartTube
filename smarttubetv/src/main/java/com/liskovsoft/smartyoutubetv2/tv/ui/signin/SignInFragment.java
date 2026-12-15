@@ -39,6 +39,11 @@ public class SignInFragment extends GuidedStepSupportFragment implements SignInV
     }
 
     @Override
+    public int onProvideTheme() {
+        return ViewUtil.getGuidedStepTheme(getContext()); // MOD: YouTube TV like page
+    }
+
+    @Override
     public void onActivityCreated(@Nullable Bundle savedInstanceState) {
         super.onActivityCreated(savedInstanceState);
 

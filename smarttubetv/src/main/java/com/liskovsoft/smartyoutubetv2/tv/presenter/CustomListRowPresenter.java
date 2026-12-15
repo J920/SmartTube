@@ -17,7 +17,9 @@ public class CustomListRowPresenter extends ListRowPresenter {
     protected RowPresenter.ViewHolder createRowViewHolder(ViewGroup parent) {
         RowPresenter.ViewHolder vh = super.createRowViewHolder(parent);
         if (ViewUtil.isCardFocusRingEnabled(parent.getContext())) {
-            alignFocusedToStart(((ListRowPresenter.ViewHolder) vh).getGridView());
+            HorizontalGridView grid = ((ListRowPresenter.ViewHolder) vh).getGridView();
+            alignFocusedToStart(grid);
+            ViewUtil.disableItemAnimations(grid);
         }
         return vh;
     }

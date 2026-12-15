@@ -14,6 +14,7 @@ import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 import com.bumptech.glide.Glide;
 import com.bumptech.glide.load.DataSource;
+import com.bumptech.glide.load.engine.DiskCacheStrategy;
 import com.bumptech.glide.load.engine.GlideException;
 import com.bumptech.glide.request.RequestListener;
 import com.bumptech.glide.request.target.Target;
@@ -33,6 +34,7 @@ public class ChannelCardPresenter extends LongClickPresenter {
     private int mSelectedBackgroundColor;
     private int mNewContentBackgroundColor;
     private int mSelectedTextColor;
+    private boolean mIsYouTubeStyle;
     private int mWidth;
     private int mHeight;
 
@@ -51,18 +53,25 @@ public class ChannelCardPresenter extends LongClickPresenter {
         mSelectedTextColor =
                 ContextCompat.getColor(context, R.color.card_selected_text_grey);
 
+        mIsYouTubeStyle = ViewUtil.isCardFocusRingEnabled(context);
+
         updateDimensions(context);
 
         @SuppressLint("InflateParams")
         View container = LayoutInflater.from(context).inflate(R.layout.channel_card, null);
-        container.setBackgroundColor(mDefaultBackgroundColor);
         //if (VERSION.SDK_INT >= 23 && MainUIData.instance(context).isUiTweakEnabled(MainUIData.UI_TWEAK_ROUNDED_CORNERS)) {
         //    container.setForeground(ContextCompat.getDrawable(context, R.drawable.lb_card_outline));
         //}
 
         TextView textView = container.findViewById(R.id.channel_title);
-        textView.setBackgroundColor(mDefaultBackgroundColor);
-        textView.setTextColor(mDefaultTextColor);
+
+        if (mIsYouTubeStyle) {
+            applyYouTubeStyle(container, textView);
+        } else {
+            container.setBackgroundColor(mDefaultBackgroundColor);
+            textView.setBackgroundColor(mDefaultBackgroundColor);
+            textView.setTextColor(mDefaultTextColor);
+        }
 
         boolean autoScrollEnabled = isCardTextAutoScrollEnabled(context);
         if (autoScrollEnabled) {
@@ -70,12 +79,14 @@ public class ChannelCardPresenter extends LongClickPresenter {
         }
 
         container.setOnFocusChangeListener((v, hasFocus) -> {
-            int backgroundColor = hasFocus ? mSelectedBackgroundColor :
-                    textView.getTag(R.id.channel_new_content) != null ? mNewContentBackgroundColor : mDefaultBackgroundColor;
-            int textColor = hasFocus ? mSelectedTextColor : mDefaultTextColor;
-            
-            textView.setBackgroundColor(backgroundColor);
-            textView.setTextColor(textColor);
+            if (!mIsYouTubeStyle) {
+                int backgroundColor = hasFocus ? mSelectedBackgroundColor :
+                        textView.getTag(R.id.channel_new_content) != null ? mNewContentBackgroundColor : mDefaultBackgroundColor;
+                int textColor = hasFocus ? mSelectedTextColor : mDefaultTextColor;
+
+                textView.setBackgroundColor(backgroundColor);
+                textView.setTextColor(textColor);
+            }
 
             if (!autoScrollEnabled) {
                 return;
@@ -91,6 +102,20 @@ public class ChannelCardPresenter extends LongClickPresenter {
         return new ViewHolder(container);
     }
 
+    /**
+     * MOD: YouTube TV like channel row: the same rounded focus pill as the rail, the colours follow the focus state
+     * (no per focus work), a round avatar and a small dot for new content.
+     */
+    private static void applyYouTubeStyle(View container, TextView textView) {
+        container.setBackgroundResource(R.drawable.yt_focus_pill);
+        textView.setBackground(null);
+        textView.setCompoundDrawablePadding(container.getResources().getDimensionPixelSize(R.dimen.new_content_dot_padding));
+        textView.setTextColor(ContextCompat.getColorStateList(container.getContext(), R.color.yt_on_pill_content));
+        // The focus is on the container, the title sits inside channel_card_wrapper
+        ((View) textView.getParent()).setDuplicateParentState(true);
+        textView.setDuplicateParentState(true);
+    }
+
     @Override
     public void onBindViewHolder(ViewHolder viewHolder, Object item) {
         super.onBindViewHolder(viewHolder, item);
@@ -103,17 +128,23 @@ public class ChannelCardPresenter extends LongClickPresenter {
         TextView textView = viewHolder.view.findViewById(R.id.channel_title);
         textView.setText(video.getTitle());
 
-        // We should setup props each time because object may be reused by the underlying RecyclerView
-        textView.setBackgroundColor(video.hasNewContent ? mNewContentBackgroundColor : mDefaultBackgroundColor);
-        textView.setTag(R.id.channel_new_content, video.hasNewContent ? true : null);
-
-
         ImageView imageView = viewHolder.view.findViewById(R.id.channel_image);
         imageView.setVisibility(View.VISIBLE);
 
+        // We should setup props each time because object may be reused by the underlying RecyclerView
+        if (mIsYouTubeStyle) {
+            textView.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, video.hasNewContent ? R.drawable.new_content_dot : 0, 0);
+            ViewUtil.loadAvatar(imageView, video.cardImageUrl);
+            return;
+        }
+
+        textView.setBackgroundColor(video.hasNewContent ? mNewContentBackgroundColor : mDefaultBackgroundColor);
+        textView.setTag(R.id.channel_new_content, video.hasNewContent ? true : null);
+
+        // MOD: static avatar, keep Glide's caches (glideOptions() is for animated previews)
         Glide.with(context)
                 .load(video.cardImageUrl)
-                .apply(ViewUtil.glideOptions())
+                .diskCacheStrategy(VERSION.SDK_INT > 21 ? DiskCacheStrategy.ALL : DiskCacheStrategy.NONE)
                 .listener(mErrorListener)
                 //.error(R.drawable.card_placeholder) // R.color.lb_grey
                 .into(imageView);

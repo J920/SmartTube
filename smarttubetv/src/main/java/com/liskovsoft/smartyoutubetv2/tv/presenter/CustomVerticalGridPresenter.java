@@ -45,4 +45,13 @@ public class CustomVerticalGridPresenter extends VerticalGridPresenter {
 
         return viewHolder;
     }
+
+    @Override
+    protected void initializeGridViewHolder(ViewHolder vh) {
+        super.initializeGridViewHolder(vh);
+
+        if (ViewUtil.isCardFocusRingEnabled(vh.view.getContext())) {
+            ViewUtil.disableItemAnimations(vh.getGridView());
+        }
+    }
 }

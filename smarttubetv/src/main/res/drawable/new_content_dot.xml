@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MOD: YouTube TV like "new content" mark of a channel row -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+    <solid android:color="@color/yt_red" />
+    <size android:width="@dimen/new_content_dot_size" android:height="@dimen/new_content_dot_size" />
+</shape>

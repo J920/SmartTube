@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MOD: old names of the shared YouTube TV focus pill and its content colour (the layouts and code still use them) -->
+<resources>
+    <item name="rail_item_background" type="drawable">@drawable/yt_focus_pill</item>
+    <item name="settings_row_background" type="drawable">@drawable/yt_focus_pill</item>
+    <item name="search_key_background" type="drawable">@drawable/yt_focus_pill</item>
+    <item name="rail_item_content" type="color">@color/yt_on_pill_content</item>
+</resources>
