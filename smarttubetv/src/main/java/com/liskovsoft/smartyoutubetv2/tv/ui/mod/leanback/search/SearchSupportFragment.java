@@ -540,7 +540,7 @@ public class SearchSupportFragment extends Fragment {
 
     /**
      * MOD: explicit routes between keyboard, suggestions and results, so they don't depend on pixel overlap.<br/>
-     * "Inward" is RIGHT in LTR and LEFT in RTL. Everything else uses the system focus finder.
+     * "Toward the end" is RIGHT in LTR and LEFT in RTL. Everything else uses the system focus finder.
      */
     private View onSearchFocusSearch(View focused, int direction) {
         if (mSearchKeyboard == null || mSearchKeyboard.getVisibility() != View.VISIBLE) {
@@ -550,8 +550,10 @@ public class SearchSupportFragment extends Fragment {
         boolean outward = direction == toEnd || direction == View.FOCUS_DOWN;
 
         if (isDescendant(mSearchKeyboard, focused)) {
-            if (!outward || FocusFinder.getInstance().findNextFocus(mSearchKeyboard, focused, direction) != null) {
-                return null; // Still inside the keyboard, or UP to the search bar
+            // Inside the keyboard return the key found here, so the system doesn't search the whole screen again
+            View next = FocusFinder.getInstance().findNextFocus(mSearchKeyboard, focused, direction);
+            if (next != null || !outward) {
+                return next; // null: UP to the search bar, or the start edge
             }
             View suggestion = direction == toEnd ? findNearestSuggestion(focused) : null;
             return suggestion != null ? suggestion : getResultsOr(focused);
@@ -560,6 +562,10 @@ public class SearchSupportFragment extends Fragment {
         if (isDescendant(mSuggestionsPanel, focused)
                 && (direction == toEnd || (direction == View.FOCUS_DOWN && focused == getLastSuggestion()))) {
             return getResultsOr(focused);
+        }
+
+        if (direction == View.FOCUS_DOWN && isDescendant(mSearchBar, focused)) {
+            return mSearchKeyboard; // Back on its last key, not on whatever sits under the bar
         }
 
         return null;
