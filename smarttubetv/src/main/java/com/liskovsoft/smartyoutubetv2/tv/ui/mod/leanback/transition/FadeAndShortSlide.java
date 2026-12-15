@@ -40,7 +40,7 @@ import androidx.leanback.R;
 @RequiresApi(21)
 public class FadeAndShortSlide extends Visibility {
 
-    private static final TimeInterpolator sDecelerate = new DecelerateInterpolator();
+    private static final TimeInterpolator sDecelerate = androidx.leanback.animation.MotionSpec.EASE; // MOD: shared curve
     // private static final TimeInterpolator sAccelerate = new AccelerateInterpolator();
     private static final String PROPNAME_SCREEN_POSITION =
             "android:fadeAndShortSlideTransition:screenPosition";

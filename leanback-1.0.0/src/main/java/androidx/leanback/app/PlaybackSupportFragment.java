@@ -547,8 +547,9 @@ public class PlaybackSupportFragment extends Fragment {
         mBgFadeOutAnimator.addListener(mFadeListener);
     }
 
-    private TimeInterpolator mLogDecelerateInterpolator = new LogDecelerateInterpolator(100, 0);
-    private TimeInterpolator mLogAccelerateInterpolator = new LogAccelerateInterpolator(100, 0);
+    // MOD: one symmetric curve for the fade in and out, the same as the slide that runs along (see MotionSpec)
+    private TimeInterpolator mLogDecelerateInterpolator = androidx.leanback.animation.MotionSpec.EASE;
+    private TimeInterpolator mLogAccelerateInterpolator = androidx.leanback.animation.MotionSpec.EASE;
 
     private void loadControlRowAnimator() {
         final AnimatorUpdateListener updateListener = new AnimatorUpdateListener() {
@@ -609,7 +610,7 @@ public class PlaybackSupportFragment extends Fragment {
 
         mOtherRowFadeOutAnimator = loadAnimator(context, R.animator.lb_playback_controls_fade_out);
         mOtherRowFadeOutAnimator.addUpdateListener(updateListener);
-        mOtherRowFadeOutAnimator.setInterpolator(new AccelerateInterpolator());
+        mOtherRowFadeOutAnimator.setInterpolator(mLogAccelerateInterpolator);
     }
 
     /**

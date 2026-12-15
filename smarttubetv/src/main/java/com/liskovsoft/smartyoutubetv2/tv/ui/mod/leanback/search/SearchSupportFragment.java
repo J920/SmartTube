@@ -576,7 +576,8 @@ public class SearchSupportFragment extends Fragment {
      */
     private View getResultsOr(View fallback) {
         VerticalGridView grid = mRowsSupportFragment != null ? mRowsSupportFragment.getVerticalGridView() : null;
-        return grid != null && hasResultRows() ? grid : fallback;
+        return grid != null && hasResultRows() && mResultsFrame != null
+                && mResultsFrame.getVisibility() == View.VISIBLE ? grid : fallback;
     }
 
     private boolean hasResultRows() {
@@ -605,9 +606,7 @@ public class SearchSupportFragment extends Fragment {
             return;
         }
         mSearchKeyboard.setVisibility(visible ? View.VISIBLE : View.GONE);
-        if (mSuggestionsPanel != null) {
-            mSuggestionsPanel.setVisibility(visible ? View.VISIBLE : View.GONE);
-        }
+        updateEndSide();
         if (mResultsFrame != null && mResultsFrame.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
             ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) mResultsFrame.getLayoutParams();
             // MOD: the keyboard is at the start edge now, so the results move to the end side of it
@@ -618,6 +617,33 @@ public class SearchSupportFragment extends Fragment {
             }
         }
     }
+
+    /**
+     * MOD: beside the keyboard there is either the suggestions list (while typing) or the results (after a search),
+     * never both on top of each other. Without the keyboard the results take the whole screen.
+     */
+    private void updateEndSide() {
+        boolean keyboard = mSearchKeyboard != null && mSearchKeyboard.getVisibility() == View.VISIBLE;
+        if (mSuggestionsPanel != null) {
+            if (keyboard && mResultsShown && mSuggestionsPanel.hasFocus()) {
+                mSearchKeyboard.requestFocus(); // A hidden focused row would hand focus to the first view of the screen
+            }
+            mSuggestionsPanel.setVisibility(keyboard && !mResultsShown ? View.VISIBLE : View.GONE);
+        }
+        if (mResultsFrame != null && mSearchKeyboard != null) {
+            mResultsFrame.setVisibility(!keyboard || mResultsShown ? View.VISIBLE : View.INVISIBLE);
+        }
+    }
+
+    private void setResultsShown(boolean shown) {
+        if (mResultsShown != shown) {
+            mResultsShown = shown;
+            updateEndSide();
+        }
+    }
+
+    private boolean mResultsShown;
+    private String mResultsQuery;
 
     // MOD: YouTube TV like suggestions list
     private LinearLayout mSuggestionsPanel;
@@ -688,6 +714,9 @@ public class SearchSupportFragment extends Fragment {
      * The visible suggestion closest in height to the given view (used when entering the list from the keyboard).
      */
     private View findNearestSuggestion(View from) {
+        if (mSuggestionsPanel.getVisibility() != View.VISIBLE) {
+            return null; // The results are shown instead
+        }
         int[] location = new int[2];
         from.getLocationInWindow(location);
         int fromCenter = location[1] + from.getHeight() / 2;
@@ -1145,8 +1174,23 @@ public class SearchSupportFragment extends Fragment {
             return false;
         }
 
+        VerticalGridView grid = mRowsSupportFragment.getVerticalGridView();
+        if (grid.getChildCount() == 0) {
+            // MOD: the rows were just set and have no views yet: take focus once they are laid out
+            grid.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+                @Override
+                public void onLayoutChange(View v, int l, int t, int r, int b, int ol, int ot, int or, int ob) {
+                    v.removeOnLayoutChangeListener(this);
+                    if ((mStatus & QUERY_COMPLETE) != 0) {
+                        focusOnResults();
+                    }
+                }
+            });
+            return false;
+        }
+
         // MOD: hide kbd on back properly
-        if (mRowsSupportFragment.getVerticalGridView().requestFocus()) {
+        if (grid.requestFocus()) {
             // MOD: auto focus once per submit, so result rows that load later never take focus back
             mStatus &= ~(RESULTS_CHANGED | QUERY_COMPLETE);
             return true;
@@ -1202,7 +1246,13 @@ public class SearchSupportFragment extends Fragment {
 
     void retrieveResults(String searchQuery) {
         if (DEBUG) Log.v(TAG, "retrieveResults " + searchQuery);
-        if (mProvider.onQueryTextChange(searchQuery)) {
+        // MOD: typing a new query brings the suggestions back in place of the results
+        if (mResultsShown && !TextUtils.equals(searchQuery, mResultsQuery)) {
+            setResultsShown(false);
+        }
+        // The search bar reports its text a moment later: the text of the submitted query must not cancel
+        // the move to the results (e.g. after choosing a suggestion)
+        if (mProvider.onQueryTextChange(searchQuery) && !TextUtils.equals(searchQuery, mResultsQuery)) {
             mStatus &= ~QUERY_COMPLETE;
         }
     }
@@ -1214,6 +1264,8 @@ public class SearchSupportFragment extends Fragment {
 
         queryComplete();
         // MOD: the keyboard hides once the results take focus (see onSearchFocusChanged), not here
+        mResultsQuery = query;
+        setResultsShown(true);
         if (null != mProvider) {
             mProvider.onQueryTextSubmit(query);
         }

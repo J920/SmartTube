@@ -67,7 +67,7 @@ public class FocusHighlightHelper {
         private float mFocusLevelDelta;
         private final TimeAnimator mAnimator = new TimeAnimator();
         // MOD: YouTube TV like focus motion: quick start, soft landing
-        private final Interpolator mInterpolator = new android.view.animation.DecelerateInterpolator(1.8f);
+        private final Interpolator mInterpolator = androidx.leanback.animation.MotionSpec.EASE; // MOD: shared curve
         private final ColorOverlayDimmer mDimmer;
 
         void animateFocus(boolean select, boolean immediate) {

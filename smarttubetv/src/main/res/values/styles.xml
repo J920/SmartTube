@@ -121,7 +121,7 @@
         <item tools:targetApi="19" name="android:windowTranslucentNavigation">true</item>
         <!-- MOD: dialog rows keep the upstream look here, the YouTube TV scheme overrides these -->
         <item name="cardFocusRingEnabled">false</item>
-        <item name="dialogItemBackground">?android:attr/selectableItemBackground</item>
+        <item name="ytDialogItemBackground">?android:attr/selectableItemBackground</item>
         <item name="dialogItemPrimaryTextColor">@color/lb_preference_item_primary_text_color</item>
         <item name="dialogItemSecondaryTextColor">@color/lb_preference_item_secondary_text_color</item>
         <item name="dialogItemPrimaryTextSize">@dimen/lb_preference_item_primary_text_size</item>
@@ -325,7 +325,7 @@
         <item name="cardDefaultTextColor">@color/yt_text_primary</item>
         <item name="cardSelectedTextColor">@color/yt_text_primary</item>
         <!-- MOD: YouTube TV like dialog rows: a light rounded row with dark text and controls when focused -->
-        <item name="dialogItemBackground">@drawable/dialog_item_background</item>
+        <item name="ytDialogItemBackground">@drawable/dialog_item_background</item>
         <item name="dialogItemPrimaryTextColor">@color/dialog_item_primary_text</item>
         <item name="dialogItemSecondaryTextColor">@color/dialog_item_secondary_text</item>
         <item name="dialogItemPrimaryTextSize">@dimen/dialog_item_primary_text_size</item>
@@ -378,7 +378,7 @@
 
     <!-- MOD: dialog rows (leanback_preference.xml and the list items) read these from the dialog theme,
          so only the YouTube TV scheme gets its light focused row; the other schemes keep the upstream look -->
-    <attr name="dialogItemBackground" format="reference"/>
+    <attr name="ytDialogItemBackground" format="reference"/>
     <attr name="dialogItemPrimaryTextColor" format="reference"/>
     <attr name="dialogItemSecondaryTextColor" format="reference"/>
     <attr name="dialogItemPrimaryTextSize" format="reference|dimension"/>

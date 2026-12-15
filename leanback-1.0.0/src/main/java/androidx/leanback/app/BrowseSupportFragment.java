@@ -1379,7 +1379,7 @@ public class BrowseSupportFragment extends BaseSupportFragment {
     }
 
     // MOD: same curve as decelerate_cubic in lb_browse_headers_in/out
-    private static final DecelerateInterpolator RAIL_INTERPOLATOR = new DecelerateInterpolator(1.5f);
+    private static final android.view.animation.Interpolator RAIL_INTERPOLATOR = androidx.leanback.animation.MotionSpec.EASE;
 
     void createHeadersTransition() {
         // MOD: rail mode: only the rail width changes (the content stays, the labels show/hide at once), so animate

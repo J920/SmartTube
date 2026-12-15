@@ -2,6 +2,7 @@ package com.liskovsoft.smartyoutubetv2.tv.ui.playback.other;
 
 import android.content.Context;
 import android.view.View;
+import androidx.leanback.animation.MotionSpec;
 import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.TextView;
@@ -102,7 +103,7 @@ public class ShortsLayout {
 
         if (isActive()) {
             mInfo.animate().cancel();
-            mInfo.animate().alpha(visible ? 0f : 1f).setDuration(200).start();
+            mInfo.animate().alpha(visible ? 0f : 1f).setDuration(200).setInterpolator(MotionSpec.EASE).start();
         }
     }
 

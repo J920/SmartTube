@@ -381,6 +381,7 @@ public class ViewUtil {
         view.animate()
                 .alpha(alpha)
                 .setDuration(view.getResources().getInteger(R.integer.yt_motion_fast))
+                .setInterpolator(androidx.leanback.animation.MotionSpec.EASE)
                 .withLayer()
                 .start();
     }

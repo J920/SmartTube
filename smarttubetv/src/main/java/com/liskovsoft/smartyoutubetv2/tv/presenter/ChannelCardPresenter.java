@@ -112,8 +112,8 @@ public class ChannelCardPresenter extends LongClickPresenter {
         textView.setCompoundDrawablePadding(container.getResources().getDimensionPixelSize(R.dimen.new_content_dot_padding));
         textView.setTextColor(ContextCompat.getColorStateList(container.getContext(), R.color.yt_on_pill_content));
         // The focus is on the container, the title sits inside channel_card_wrapper
-        ((View) textView.getParent()).setDuplicateParentState(true);
-        textView.setDuplicateParentState(true);
+        ((View) textView.getParent()).setDuplicateParentStateEnabled(true);
+        textView.setDuplicateParentStateEnabled(true);
     }
 
     @Override

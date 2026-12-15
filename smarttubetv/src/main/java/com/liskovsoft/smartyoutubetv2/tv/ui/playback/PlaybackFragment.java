@@ -15,9 +15,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewStub;
-import android.view.animation.AccelerateInterpolator;
-import android.view.animation.DecelerateInterpolator;
-import android.view.animation.Interpolator;
+import androidx.leanback.animation.MotionSpec;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -246,11 +244,11 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
             return;
         }
 
-        slideControl(mControlsRow, visible, mControlsSlideDistance, animate, visible ? DECELERATE : ACCELERATE);
-        slideControl(mTitleCard, visible, -mTitleSlideDistance, animate, DECELERATE);
+        slideControl(mControlsRow, visible, mControlsSlideDistance, animate);
+        slideControl(mTitleCard, visible, -mTitleSlideDistance, animate);
     }
 
-    private void slideControl(View view, boolean visible, float distance, boolean animate, Interpolator interpolator) {
+    private void slideControl(View view, boolean visible, float distance, boolean animate) {
         if (view == null) {
             return;
         }
@@ -269,7 +267,7 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
         // A new translationY animation replaces the running one but keeps the alpha fade (see syncControlsVisibility)
         view.animate().translationY(target)
                 .setDuration(visible ? mControlsFadeInMs : mControlsFadeOutMs)
-                .setInterpolator(interpolator)
+                .setInterpolator(MotionSpec.EASE)
                 .start();
     }
 
@@ -998,8 +996,6 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
         }
     };
     // MOD: YouTube TV like controls
-    private static final Interpolator DECELERATE = new DecelerateInterpolator(2f);
-    private static final Interpolator ACCELERATE = new AccelerateInterpolator(1.5f);
     // The scrim gradient: dark top, dim middle (at 40%), tinted bottom
     private static final float[] SCRIM_OFFSETS = {0f, 0.4f, 1f};
     private boolean mIsYouTubeTheme;
@@ -1044,7 +1040,7 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
                 // A new alpha animation replaces the running one but keeps the entrance slide
                 mControlsRow.animate().alpha(alpha)
                         .setDuration(alpha > 0 ? mControlsFadeInMs : mControlsFadeOutMs)
-                        .setInterpolator(DECELERATE)
+                        .setInterpolator(MotionSpec.EASE)
                         .start();
             }
         }
