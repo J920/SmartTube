@@ -295,4 +295,28 @@
     <dimen name="tooltip_vertical_padding_mod">6.5dp</dimen>
     <dimen name="tooltip_y_offset_non_touch_mod">0dp</dimen>
     <dimen name="tooltip_y_offset_touch_mod">16dp</dimen>
+
+    <!-- MOD: YouTube TV like dialog rows (set through ?attr/dialogItemPrimaryTextSize and ?attr/dialogItemSecondaryTextSize) -->
+    <dimen name="dialog_item_primary_text_size">16sp</dimen>
+    <dimen name="dialog_item_secondary_text_size">13sp</dimen>
+
+    <!-- MOD: YouTube TV like comments column (measured on the official app at 1920x1080, density 2.0) -->
+    <!-- The panel is lb_settings_pane_width (360dp): 27dp side paddings leave the 306dp column -->
+    <dimen name="comments_panel_padding_horizontal">27dp</dimen>
+    <dimen name="comments_title_padding_top">24dp</dimen>
+    <dimen name="comments_title_padding_bottom">12dp</dimen>
+    <dimen name="comments_title_text_size">18sp</dimen>
+    <dimen name="comment_card_corner_radius">12dp</dimen>
+    <dimen name="comment_card_padding">12dp</dimen>
+    <dimen name="comment_card_gap">8dp</dimen>
+    <dimen name="comment_avatar_size">28dp</dimen>
+    <dimen name="comment_avatar_margin_end">8dp</dimen>
+    <dimen name="comment_text_size">13sp</dimen>
+    <!-- 13sp text with about 16.5dp line height -->
+    <dimen name="comment_body_line_spacing_extra">1.5dp</dimen>
+    <dimen name="comment_body_margin_top">8dp</dimen>
+    <dimen name="comment_footer_margin_top">8dp</dimen>
+    <dimen name="comment_footer_icon_size">12dp</dimen>
+    <dimen name="comment_footer_icon_margin_end">6dp</dimen>
+    <dimen name="comment_footer_item_spacing">16dp</dimen>
 </resources>

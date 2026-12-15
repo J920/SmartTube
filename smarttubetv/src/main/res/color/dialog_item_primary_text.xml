@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- MOD: YouTube TV like dialog rows: dark text on the light focused row -->
+<!-- MOD: YouTube TV like dialog rows: dark text on the light focused row (set through ?attr/dialogItemPrimaryTextColor) -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_enabled="false" android:color="#4DF1F1F1" />
     <item android:state_focused="true" android:color="@color/yt_rail_pill_content" />
     <item android:color="@color/yt_text_primary" />
 </selector>

@@ -63,7 +63,15 @@ public class CommentsController extends BasePlayerController {
 
         String title = getPlayer() != null && getPlayer().getVideo() != null ? getPlayer().getVideo().getTitleFull() : mTitle;
 
-        CommentsReceiver commentsReceiver = new AbstractCommentsReceiver(getContext()) {
+        showDialog(createReceiver(title, backupKey, null), title);
+    }
+
+    /**
+     * MOD: one receiver for the comments of the video (parent == null) and for the replies of a comment.<br/>
+     * The replies receiver now also checks for a null group on load more.
+     */
+    private CommentsReceiver createReceiver(String title, String backupKey, CommentItem parent) {
+        return new AbstractCommentsReceiver(getContext()) {
             @Override
             public void onLoadMore(CommentGroup commentGroup) {
                 if (commentGroup == null) {
@@ -75,6 +83,11 @@ public class CommentsController extends BasePlayerController {
 
             @Override
             public void onStart() {
+                if (parent != null) {
+                    loadComments(this, parent.getNestedCommentsKey());
+                    return;
+                }
+
                 if (mBackup != null && Helpers.equals(mBackup.first, mCommentsKey)) {
                     loadBackup(mBackup.second);
                     return;
@@ -85,28 +98,12 @@ public class CommentsController extends BasePlayerController {
 
             @Override
             public void onCommentClicked(CommentItem commentItem) {
-                if (commentItem.isEmpty()) {
+                // Replies have no replies of their own
+                if (parent != null || commentItem.isEmpty()) {
                     return;
                 }
 
-                CommentsReceiver nestedReceiver = new AbstractCommentsReceiver(getContext()) {
-                    @Override
-                    public void onLoadMore(CommentGroup commentGroup) {
-                        loadComments(this, commentGroup.getNextCommentsKey());
-                    }
-
-                    @Override
-                    public void onStart() {
-                        loadComments(this, commentItem.getNestedCommentsKey());
-                    }
-
-                    @Override
-                    public void onCommentLongClicked(CommentItem commentItem) {
-                        toggleLike(this, commentItem);
-                    }
-                };
-
-                showDialog(nestedReceiver, title);
+                showDialog(createReceiver(title, backupKey, commentItem), title);
             }
 
             @Override
@@ -117,13 +114,16 @@ public class CommentsController extends BasePlayerController {
             @Override
             public void onFinish(Backup backup) {
                 super.onFinish(backup);
-                if (Helpers.equals(backupKey, mCommentsKey)) {
+                if (parent == null && Helpers.equals(backupKey, mCommentsKey)) {
                     mBackup = new Pair<>(mCommentsKey, backup);
                 }
             }
-        };
 
-        showDialog(commentsReceiver, title);
+            @Override
+            public CommentItem getParentComment() {
+                return parent;
+            }
+        };
     }
 
     @Override

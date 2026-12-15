@@ -788,4 +788,8 @@
     <string name="switcher_video_quality">دقة الفيديو</string>
     <string name="switcher_audio_language">لغة الصوت</string>
     <string name="switcher_show_all">عرض الكل</string>
+
+    <!-- MOD: YouTube TV like comments panel -->
+    <string name="comments">التعليقات</string>
+    <string name="replies">الردود</string>
 </resources>

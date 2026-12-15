@@ -10,7 +10,7 @@ import androidx.preference.ListPreference;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.recyclerview.widget.RecyclerView.Adapter;
 import com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.preference.LeanbackListPreferenceDialogFragment;
-import com.liskovsoft.smartyoutubetv2.tv.util.ViewUtil;
+import com.liskovsoft.smartyoutubetv2.tv.ui.dialogs.DialogUtil;
 
 public class RadioListPreferenceDialogFragment extends LeanbackListPreferenceDialogFragment {
     private boolean mIsTransparent;
@@ -41,7 +41,7 @@ public class RadioListPreferenceDialogFragment extends LeanbackListPreferenceDia
 
         if (view != null) {
             if (mIsTransparent) {
-                ViewUtil.enableTransparentDialog(getActivity(), view);
+                DialogUtil.enableTransparentDialog(getActivity(), view);
             }
 
             VerticalGridView verticalGridView = view.findViewById(android.R.id.list);
