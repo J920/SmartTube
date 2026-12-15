@@ -93,9 +93,7 @@ public class VideoGridFragment extends GridFragment implements VideoSection {
         presenter.setNumberOfColumns(
                 GridFragmentHelper.getMaxColsNum(getContext(), isShorts() ? R.dimen.shorts_card_width : R.dimen.card_width, mVideoGridScale)
         );
-        presenter.enableChildRoundedCorners(getMainUIData().isUiTweakEnabled(MainUIData.UI_TWEAK_ROUNDED_CORNERS));
-        // MOD: YouTube TV like cards have no box under the text, so the shadow would show as one
-        presenter.setShadowEnabled(!ViewUtil.isCardFocusRingEnabled(getContext()));
+        ViewUtil.applyCardStyle(getContext(), presenter);
         setGridPresenter(presenter);
 
         if (mGridAdapter == null) {
@@ -246,10 +244,6 @@ public class VideoGridFragment extends GridFragment implements VideoSection {
 
     protected boolean isShorts() {
         return false;
-    }
-
-    private MainUIData getMainUIData() {
-        return MainUIData.instance(getContext());
     }
 
     private final class ItemViewLongPressedListener implements OnItemLongPressedListener {

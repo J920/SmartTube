@@ -145,7 +145,7 @@ public class FocusHighlightHelper {
     }
 
     static class BrowseItemFocusHighlight implements FocusHighlightHandler {
-        private static final int DURATION_MS = 180; // MOD: was 150
+        private static final int DURATION_MS = 150; // MOD: kept at the origin value, a longer zoom lags behind fast D-pad moves on weak devices
 
         private int mScaleIndex;
         private final boolean mUseDimmer;

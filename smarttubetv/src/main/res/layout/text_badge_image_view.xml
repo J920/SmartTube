@@ -50,7 +50,7 @@
     <!-- MOD: YouTube TV like focus ring over the thumbnail -->
     <View
         android:id="@+id/card_focus_ring"
-        android:visibility="gone"
+        android:visibility="invisible"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_alignStart="@id/main_image"

@@ -1,24 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- MOD: YouTube TV like dialog row: a light rounded row with side margins when focused -->
+<!-- MOD: YouTube TV like dialog row: the focus pill with side margins -->
 <inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/yt_focus_pill"
     android:insetLeft="@dimen/dialog_item_inset"
     android:insetRight="@dimen/dialog_item_inset"
     android:insetTop="@dimen/dialog_item_inset_vertical"
-    android:insetBottom="@dimen/dialog_item_inset_vertical">
-    <selector
-        android:enterFadeDuration="100"
-        android:exitFadeDuration="100">
-        <item android:state_focused="true">
-            <shape android:shape="rectangle">
-                <solid android:color="@color/yt_rail_pill" />
-                <corners android:radius="@dimen/rail_item_corner_radius" />
-            </shape>
-        </item>
-        <item>
-            <shape android:shape="rectangle">
-                <solid android:color="@android:color/transparent" />
-                <corners android:radius="@dimen/rail_item_corner_radius" />
-            </shape>
-        </item>
-    </selector>
-</inset>
+    android:insetBottom="@dimen/dialog_item_inset_vertical" />

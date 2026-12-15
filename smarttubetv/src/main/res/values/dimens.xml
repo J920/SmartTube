@@ -8,8 +8,9 @@
     <!-- text_badge_image_view.xml, default: 12sp -->
     <dimen name="card_badge_text_size">14sp</dimen>
 
-    <dimen name="shorts_card_width">120dp</dimen>
-    <dimen name="shorts_card_height">200dp</dimen>
+    <!-- MOD: 9:16 Shorts tile, clearly taller than the video cards. Origin: 120x200 -->
+    <dimen name="shorts_card_width">144dp</dimen>
+    <dimen name="shorts_card_height">256dp</dimen>
 
     <dimen name="tiny_card_width">150dp</dimen>
     <dimen name="tiny_card_height">25dp</dimen>
@@ -317,4 +318,11 @@
     <dimen name="comment_footer_icon_size">12dp</dimen>
     <dimen name="comment_footer_icon_margin_end">6dp</dimen>
     <dimen name="comment_footer_item_spacing">16dp</dimen>
+
+    <!-- MOD: YouTube TV like cards and pills -->
+    <!-- Fully rounded ends of a pill (any value above half the height) -->
+    <dimen name="yt_radius_full">100dp</dimen>
+    <!-- New content mark of a channel row and its gap to the name -->
+    <dimen name="new_content_dot_size">8dp</dimen>
+    <dimen name="new_content_dot_padding">8dp</dimen>
 </resources>

@@ -2,5 +2,5 @@
 <!-- MOD: player switcher container: one rounded element -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <solid android:color="@color/switcher_container" />
-    <corners android:radius="100dp" />
+    <corners android:radius="@dimen/yt_radius_full" />
 </shape>

@@ -5,8 +5,6 @@
     <integer name="lb_browse_headers_transition_duration">220</integer>
     <!-- Origin: 150 -->
     <integer name="lb_browse_headers_transition_delay">0</integer>
-    <!-- Cross fade of the rail item pill -->
-    <integer name="rail_item_fade_duration">120</integer>
     <!-- Collapsed rail over the scrolled cards: measured on the live app (about 95% opaque) -->
     <integer name="lb_browse_headers_rail_collapsed_alpha">242</integer>
 
@@ -17,4 +15,11 @@
     <integer name="lb_playback_bg_fade_out_ms">200</integer>
     <integer name="lb_playback_controls_fade_in_ms">200</integer>
     <integer name="lb_playback_controls_fade_out_ms">150</integer>
+    <!-- MOD: YouTube TV like motion durations (ms), short on purpose for weak TV devices -->
+    <!-- Small fades (ViewUtil.fadeTo, screen exit) -->
+    <integer name="yt_motion_fast">120</integer>
+    <!-- Screen enter fade and the hold under it -->
+    <integer name="yt_motion_medium">150</integer>
+    <!-- Player controls entrance -->
+    <integer name="yt_motion_slide">250</integer>
 </resources>

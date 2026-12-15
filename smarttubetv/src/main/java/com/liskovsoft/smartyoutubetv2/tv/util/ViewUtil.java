@@ -14,14 +14,20 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 import androidx.leanback.widget.FocusHighlight;
 import androidx.leanback.widget.ListRow;
+import androidx.leanback.widget.ListRowPresenter;
 import androidx.leanback.widget.RowPresenter;
+import androidx.leanback.widget.VerticalGridPresenter;
 import androidx.leanback.widget.VerticalGridView;
+import androidx.recyclerview.widget.RecyclerView;
+import com.bumptech.glide.Glide;
 import com.bumptech.glide.load.engine.DiskCacheStrategy;
 import com.bumptech.glide.request.RequestOptions;
 import com.liskovsoft.sharedutils.helpers.Helpers;
+import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.liskovsoft.smartyoutubetv2.tv.adapter.VideoGroupObjectAdapter;
 import com.liskovsoft.smartyoutubetv2.tv.ui.widgets.marqueetextview.MarqueeTextView;
@@ -48,6 +54,12 @@ public class ViewUtil {
      */
     public static final int GRID_SCROLL_CONTINUE_NUM = 10;
     public static final int ROW_SCROLL_CONTINUE_NUM = 4;
+    /**
+     * MOD: static avatars (channels, comments, chat): round, with Glide's caches.
+     * No disk cache on old Android, same as the card thumbnails (it crashes there).
+     */
+    private static final RequestOptions AVATAR_OPTIONS = RequestOptions.circleCropTransform()
+            .diskCacheStrategy(VERSION.SDK_INT > 21 ? DiskCacheStrategy.AUTOMATIC : DiskCacheStrategy.NONE);
 
     /**
      * Checks whether text is truncated (e.g. has ... at the end)
@@ -187,6 +199,10 @@ public class ViewUtil {
         return context != null;
     }
 
+    /**
+     * Only for animated content (card previews): skips the caches so the animation starts from the beginning.<br/>
+     * MOD: static images (thumbnails, avatars) must not use it, otherwise every rebind decodes them again.
+     */
     public static RequestOptions glideOptions() {
         return new RequestOptions()
                 .diskCacheStrategy(DiskCacheStrategy.NONE) // ensure start animation from beginning
@@ -295,6 +311,86 @@ public class ViewUtil {
         // 3. Add fixed internal padding to create a "safe zone" for both Latin and Japanese text
         int paddingExtra = (int) (4 * textView.getResources().getDisplayMetrics().density);
         textView.setPadding(textView.getPaddingLeft(), paddingExtra, textView.getPaddingRight(), paddingExtra);
+    }
+
+    /**
+     * MOD: loads a static avatar as a circle and keeps it in Glide's caches
+     */
+    public static void loadAvatar(ImageView view, @Nullable String url) {
+        if (view == null || !isContextAlive(view.getContext())) { // a null url clears the view
+            return;
+        }
+
+        Glide.with(view.getContext()).load(url).apply(AVATAR_OPTIONS).into(view);
+    }
+
+    /**
+     * MOD: same as {@link #loadAvatar(ImageView, String)}, matches chatkit's ImageLoader.loadImage (use ViewUtil::loadAvatar)
+     */
+    public static void loadAvatar(ImageView view, @Nullable String url, @Nullable Object payload) {
+        loadAvatar(view, url);
+    }
+
+    /**
+     * MOD: card rows: rounded corners from the UI tweak, and no shadow under YouTube TV like cards
+     * (they have no box under the text, so the shadow would show as one)
+     */
+    public static void applyCardStyle(Context context, ListRowPresenter presenter) {
+        presenter.enableChildRoundedCorners(isRoundedCornersEnabled(context));
+        presenter.setShadowEnabled(!isCardFocusRingEnabled(context));
+    }
+
+    /**
+     * MOD: card grids, see {@link #applyCardStyle(Context, ListRowPresenter)}
+     */
+    public static void applyCardStyle(Context context, VerticalGridPresenter presenter) {
+        presenter.enableChildRoundedCorners(isRoundedCornersEnabled(context));
+        presenter.setShadowEnabled(!isCardFocusRingEnabled(context));
+    }
+
+    private static boolean isRoundedCornersEnabled(Context context) {
+        return MainUIData.instance(context).isUiTweakEnabled(MainUIData.UI_TWEAK_ROUNDED_CORNERS);
+    }
+
+    /**
+     * MOD: YouTube TV shows loaded rows and cards at once. Without the item animator new rows and pages
+     * don't fade in (an offscreen pass per row) while the rows below slide.<br/>
+     * BaseGridView.setAnimateChildLayout(true) restores the animator it saw before, which is now null, so it stays off.
+     */
+    public static void disableItemAnimations(RecyclerView grid) {
+        if (grid != null) {
+            grid.setItemAnimator(null);
+        }
+    }
+
+    /**
+     * MOD: short alpha fade (yt_motion_fast). Does nothing when the view is already there.<br/>
+     * Uses a hardware layer while it runs: the faded views are groups with overlapping children.
+     */
+    public static void fadeTo(View view, float alpha) {
+        if (view == null) {
+            return;
+        }
+
+        view.animate().cancel();
+
+        if (view.getAlpha() == alpha) {
+            return;
+        }
+
+        view.animate()
+                .alpha(alpha)
+                .setDuration(view.getResources().getInteger(R.integer.yt_motion_fast))
+                .withLayer()
+                .start();
+    }
+
+    /**
+     * MOD: theme for GuidedStep fragments (sign-in, add device), meant for their onProvideTheme().
+     * -1 keeps leanback's default lookup, so the other color schemes stay as they are.
+     */
+    public static int getGuidedStepTheme(Context context) {
+        return isCardFocusRingEnabled(context) ? R.style.App_Theme_YouTube_GuidedStep : -1;
     }
 
     /**

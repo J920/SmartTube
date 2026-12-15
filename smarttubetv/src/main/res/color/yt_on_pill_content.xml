@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Icon and label color of a navigation rail item: dark on the white focus pill -->
+<!-- MOD: text and icons on yt_focus_pill: dark on the light focused pill -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_focused="true" android:color="@color/yt_rail_pill_content" />
     <item android:color="@color/yt_text_primary" />

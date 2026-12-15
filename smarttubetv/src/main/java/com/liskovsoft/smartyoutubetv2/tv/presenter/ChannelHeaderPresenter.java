@@ -12,7 +12,6 @@ import android.text.TextWatcher;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
-import com.bumptech.glide.Glide;
 import android.widget.TextView;
 import android.widget.ImageView;
 import android.view.View.OnFocusChangeListener;
@@ -31,6 +30,7 @@ import com.liskovsoft.sharedutils.helpers.KeyHelpers;
 import com.liskovsoft.sharedutils.helpers.MessageHelpers;
 import com.liskovsoft.sharedutils.helpers.PermissionHelpers;
 import com.liskovsoft.smartyoutubetv2.common.misc.MotherActivity;
+import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.SearchData;
 import com.liskovsoft.smartyoutubetv2.tv.BuildConfig;
 import com.liskovsoft.smartyoutubetv2.tv.R;
@@ -53,6 +53,8 @@ public class ChannelHeaderPresenter extends RowPresenter {
     private static final int QUERY_COMPLETE = 0x2;
     private boolean mIsKeyboardAutoShowEnabled;
     private boolean mIsKeyboardFixEnabled;
+    private boolean mIsYouTubeStyle;
+    private boolean mIsSearchBarEnabled;
     private Drawable mBadgeDrawable;
     private int mStatus;
     private String mTitle;
@@ -115,7 +117,15 @@ public class ChannelHeaderPresenter extends RowPresenter {
         SearchData searchData = SearchData.instance(context);
         mIsKeyboardAutoShowEnabled = searchData.isKeyboardAutoShowEnabled();
         mIsKeyboardFixEnabled = searchData.isKeyboardFixEnabled();
+        mIsYouTubeStyle = ViewUtil.isCardFocusRingEnabled(context);
+        mIsSearchBarEnabled = MainUIData.instance(context).isChannelSearchBarEnabled();
         SearchBar searchBar = header.findViewById(R.id.lb_search_bar);
+        if (!mIsSearchBarEnabled) {
+            // MOD: YouTube TV style adds the header for the channel info even when the search bar is off.
+            // Skip the hidden bar's setup (speech recognizer, listeners).
+            searchBar.setVisibility(View.GONE);
+            return;
+        }
         SearchOrbView searchOrbView = searchBar.findViewById(R.id.lb_search_bar_search_orb);
         SpeechOrbView speechOrbView = searchBar.findViewById(R.id.lb_search_bar_speech_orb);
         SearchEditText searchTextEditor = searchBar.findViewById(R.id.lb_search_text_editor);
@@ -175,9 +185,17 @@ public class ChannelHeaderPresenter extends RowPresenter {
         SpeechOrbView speechOrbView = searchBar.findViewById(R.id.lb_search_bar_speech_orb);
         SearchEditText searchTextEditor = searchBar.findViewById(R.id.lb_search_text_editor);
         SearchOrbView searchSettingsOrbView = searchBar.findViewById(R.id.search_settings_orb);
-        String channelName = provider.getChannelTitle();
-        searchBar.setTitle(channelName != null ? channelName : context.getString(R.string.content_type_channel));
-        bindChannelInfo(vh.view, provider);
+        if (mIsYouTubeStyle) {
+            // MOD: the info block shows the name and subscribers, so the search bar keeps its plain hint
+            searchBar.setTitle(null);
+        } else {
+            String channelName = provider.getChannelTitle();
+            searchBar.setTitle(channelName != null ? channelName : context.getString(R.string.content_type_channel));
+        }
+        bindChannelInfo(vh.view, mIsYouTubeStyle ? provider : null);
+        if (!mIsSearchBarEnabled) {
+            return; // MOD: the header shows the channel info only
+        }
         switch (SearchData.instance(context).getSpeechRecognizerType()) {
             case SearchData.SPEECH_RECOGNIZER_SYSTEM:
                 // NOP
@@ -420,13 +438,14 @@ public class ChannelHeaderPresenter extends RowPresenter {
 
     /**
      * MOD: YouTube TV like channel info: avatar, name and subscribers under the search bar.
+     * Hidden when the provider is null (other color schemes).
      */
     private static void bindChannelInfo(View header, ChannelHeaderProvider provider) {
         View info = header.findViewById(R.id.channel_info);
         if (info == null) {
             return;
         }
-        String name = provider.getChannelName();
+        String name = provider != null ? provider.getChannelName() : null;
         if (name == null) {
             info.setVisibility(View.GONE);
             return;
@@ -441,11 +460,7 @@ public class ChannelHeaderPresenter extends RowPresenter {
         String avatarUrl = provider.getChannelAvatarUrl();
         if (avatarUrl != null) {
             avatar.setVisibility(View.VISIBLE);
-            Glide.with(header.getContext())
-                    .load(avatarUrl)
-                    .apply(ViewUtil.glideOptions())
-                    .circleCrop()
-                    .into(avatar);
+            ViewUtil.loadAvatar(avatar, avatarUrl);
         } else {
             avatar.setVisibility(View.GONE);
         }
