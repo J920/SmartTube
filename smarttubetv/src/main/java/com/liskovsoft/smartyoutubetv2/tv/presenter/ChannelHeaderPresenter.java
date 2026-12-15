@@ -54,6 +54,7 @@ public class ChannelHeaderPresenter extends RowPresenter {
     private boolean mIsKeyboardAutoShowEnabled;
     private boolean mIsKeyboardFixEnabled;
     private boolean mIsYouTubeStyle;
+    private boolean mIsSearchBarEnabled;
     private Drawable mBadgeDrawable;
     private int mStatus;
     private String mTitle;
@@ -117,9 +118,14 @@ public class ChannelHeaderPresenter extends RowPresenter {
         mIsKeyboardAutoShowEnabled = searchData.isKeyboardAutoShowEnabled();
         mIsKeyboardFixEnabled = searchData.isKeyboardFixEnabled();
         mIsYouTubeStyle = ViewUtil.isCardFocusRingEnabled(context);
+        mIsSearchBarEnabled = MainUIData.instance(context).isChannelSearchBarEnabled();
         SearchBar searchBar = header.findViewById(R.id.lb_search_bar);
-        // MOD: YouTube TV style adds the header for the channel info even when the search bar is off
-        searchBar.setVisibility(MainUIData.instance(context).isChannelSearchBarEnabled() ? View.VISIBLE : View.GONE);
+        if (!mIsSearchBarEnabled) {
+            // MOD: YouTube TV style adds the header for the channel info even when the search bar is off.
+            // Skip the hidden bar's setup (speech recognizer, listeners).
+            searchBar.setVisibility(View.GONE);
+            return;
+        }
         SearchOrbView searchOrbView = searchBar.findViewById(R.id.lb_search_bar_search_orb);
         SpeechOrbView speechOrbView = searchBar.findViewById(R.id.lb_search_bar_speech_orb);
         SearchEditText searchTextEditor = searchBar.findViewById(R.id.lb_search_text_editor);
@@ -187,6 +193,9 @@ public class ChannelHeaderPresenter extends RowPresenter {
             searchBar.setTitle(channelName != null ? channelName : context.getString(R.string.content_type_channel));
         }
         bindChannelInfo(vh.view, mIsYouTubeStyle ? provider : null);
+        if (!mIsSearchBarEnabled) {
+            return; // MOD: the header shows the channel info only
+        }
         switch (SearchData.instance(context).getSpeechRecognizerType()) {
             case SearchData.SPEECH_RECOGNIZER_SYSTEM:
                 // NOP

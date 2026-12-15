@@ -176,6 +176,9 @@ public class SettingsGridFragment extends GridFragment implements SettingsSectio
 
         // MOD: instant swap like YouTube TV (a fade here restarted on every D-pad move)
         if (mDetailsPanel.getVisibility() != View.VISIBLE) {
+            // The first rows can be laid out by the grid alone (fixed size grid, no root layout pass),
+            // so place the panel once here, when the first row is selected
+            positionDetailsPanel();
             mDetailsPanel.setVisibility(View.VISIBLE);
         }
     }
