@@ -58,9 +58,16 @@ public class ChatItemMessage implements IMessage {
     }
 
     /**
+     * MOD: isCard - YouTube TV like comment card (see {@link #fromCard})
+     */
+    public static ChatItemMessage from(Context context, CommentItem commentItem, boolean isCard) {
+        return isCard ? fromCard(commentItem) : from(context, commentItem);
+    }
+
+    /**
      * MOD: YouTube TV like comment card. The card draws the author, the date and the counters itself (see {@link CommentCard}).
      */
-    public static ChatItemMessage fromCard(CommentItem commentItem) {
+    private static ChatItemMessage fromCard(CommentItem commentItem) {
         return from(commentItem, hasMessage(commentItem) ? commentItem.getMessage() : null);
     }
 
@@ -77,10 +84,6 @@ public class ChatItemMessage implements IMessage {
 
     private static boolean hasMessage(CommentItem commentItem) {
         return commentItem.getMessage() != null && !commentItem.getMessage().trim().isEmpty();
-    }
-
-    public static List<ChatItemMessage> fromSplit(Context context, CommentItem commentItem) {
-        return fromSplit(context, commentItem, false);
     }
 
     /**
@@ -136,7 +139,7 @@ public class ChatItemMessage implements IMessage {
                         return commentItem.isEmpty();
                     }
                 };
-                ChatItemMessage message = isCard ? fromCard(part) : from(context, part);
+                ChatItemMessage message = from(context, part, isCard);
                 message.mIsFirstPart = i == 0;
                 message.mIsLastPart = i == comments.size() - 1;
                 result.add(message);
@@ -144,7 +147,7 @@ public class ChatItemMessage implements IMessage {
             return result;
         }
 
-        return Collections.singletonList(isCard ? fromCard(commentItem) : from(context, commentItem));
+        return Collections.singletonList(from(context, commentItem, isCard));
     }
 
     public static boolean shouldSplit(CommentItem commentItem) {

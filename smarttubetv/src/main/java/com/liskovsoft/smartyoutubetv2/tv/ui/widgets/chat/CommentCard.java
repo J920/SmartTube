@@ -66,7 +66,8 @@ public class CommentCard {
             }
         }
 
-        mBody.setText(comment.getMessage());
+        // An empty comment doesn't leave a blank line in the card
+        setTextOrHide(mBody, comment.getMessage());
 
         mFooter.setVisibility(showFooter ? View.VISIBLE : View.GONE);
         if (showFooter) {

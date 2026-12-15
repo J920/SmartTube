@@ -165,7 +165,7 @@ public class CommentsPreferenceDialogFragment extends LeanbackPreferenceDialogFr
 
             @Override
             public void onSync(CommentItem commentItem) {
-                syncMessage(adapter, mIsCardStyle ? ChatItemMessage.fromCard(commentItem) : ChatItemMessage.from(view.getContext(), commentItem));
+                syncMessage(adapter, ChatItemMessage.from(view.getContext(), commentItem, mIsCardStyle));
             }
         });
 
