@@ -39,9 +39,8 @@ public class SurfacePlaybackFragment extends PlaybackSupportFragment {
     private int mFitGravity;
     private int mZoomPercents = 100;
     private int mNormalZoom = 100;
-    private float mFitProgress;
-    private android.animation.ValueAnimator mFitAnimator;
-    private static final long FIT_ANIMATION_MS = 0; // see animateFit()
+    // The video sits next to the panel. Switched at once: resizing the video surface every frame is too heavy for TV hardware
+    private boolean mFitted;
 
     @Override
     public View onCreateView(
@@ -58,10 +57,12 @@ public class SurfacePlaybackFragment extends PlaybackSupportFragment {
         mVideoSurfaceRoot.setAspectRatioListener((targetAspectRatio, naturalAspectRatio, aspectRatioMismatch) -> scaleIfNeeded());
         mLeanbackSubtitles = root.findViewById(com.liskovsoft.smartyoutubetv2.tv.R.id.leanback_subtitles);
         mSubtitlesPadding = mLeanbackSubtitles.getPaddingLeft();
-        setBackgroundType(PlaybackSupportFragment.BG_LIGHT);
+        boolean isYouTubeTheme = ViewUtil.isCardFocusRingEnabled(getContext());
+        // MOD: YouTube TV like player: the light dim is part of the controls scrim (one full screen blend instead of two)
+        setBackgroundType(isYouTubeTheme ? PlaybackSupportFragment.BG_NONE : PlaybackSupportFragment.BG_LIGHT);
 
         // MOD: YouTube TV like player next to a side panel: rounded video on the page color
-        if (com.liskovsoft.smartyoutubetv2.tv.util.ViewUtil.isCardFocusRingEnabled(getContext())) {
+        if (isYouTubeTheme) {
             mFrameMask = new VideoFrameMask(getContext());
             mFrameMask.setTarget(mVideoSurfaceRoot);
             mFrameMask.setVisibility(View.GONE);
@@ -96,11 +97,6 @@ public class SurfacePlaybackFragment extends PlaybackSupportFragment {
 
     @Override
     public void onDestroyView() {
-        if (mFitAnimator != null) {
-            mFitAnimator.removeAllListeners();
-            mFitAnimator.cancel();
-            mFitAnimator = null;
-        }
         mVideoSurfaceWrapper = null;
         super.onDestroyView();
     }
@@ -255,12 +251,12 @@ public class SurfacePlaybackFragment extends PlaybackSupportFragment {
             // Panel opens: from the full screen video (same place for any gravity) to the framed one
             mFitGravity = fitGravity;
             ViewUtil.setGravity(mVideoSurfaceRoot, gravity);
-            animateFit(1f, null);
+            setFitted(true, null);
         } else {
             // Panel closes: back to the normal zoom, then the normal gravity
             mNormalZoom = mZoomPercents;
             if (mFitGravity != 0) {
-                animateFit(0f, () -> {
+                setFitted(false, () -> {
                     mFitGravity = 0;
                     ViewUtil.setGravity(mVideoSurfaceRoot, gravity);
                     applyFitState();
@@ -272,53 +268,25 @@ public class SurfacePlaybackFragment extends PlaybackSupportFragment {
         }
     }
 
-    private void animateFit(float target, Runnable onEnd) {
-        if (mFitAnimator != null) {
-            mFitAnimator.removeAllListeners();
-            mFitAnimator.cancel();
-            mFitAnimator = null;
+    private void setFitted(boolean fitted, Runnable onEnd) {
+        mFitted = fitted;
+        applyFitState();
+        if (onEnd != null) {
+            onEnd.run();
         }
-        if (FIT_ANIMATION_MS <= 0) {
-            // Resizing the video surface every frame is too heavy for TV hardware: switch at once
-            mFitProgress = target;
-            applyFitState();
-            if (onEnd != null) {
-                onEnd.run();
-            }
-            return;
-        }
-        mFitAnimator = android.animation.ValueAnimator.ofFloat(mFitProgress, target);
-        mFitAnimator.setDuration(FIT_ANIMATION_MS);
-        mFitAnimator.setInterpolator(new android.view.animation.DecelerateInterpolator(1.5f));
-        mFitAnimator.addUpdateListener(animation -> {
-            mFitProgress = (float) animation.getAnimatedValue();
-            applyFitState();
-        });
-        mFitAnimator.addListener(new android.animation.AnimatorListenerAdapter() {
-            @Override
-            public void onAnimationEnd(android.animation.Animator animation) {
-                mFitProgress = target;
-                applyFitState();
-                if (onEnd != null) {
-                    onEnd.run();
-                }
-            }
-        });
-        mFitAnimator.start();
     }
 
     /**
-     * Applies the current step between the normal video (0) and the video next to the panel (1).
+     * Applies the normal video or the video next to the panel.
      */
     private void applyFitState() {
         if (mVideoSurfaceRoot == null) {
             return;
         }
-        float progress = mFitGravity != 0 ? mFitProgress : 0;
+        boolean fitted = mFitGravity != 0 && mFitted;
         // The normal zoom may be "auto" (0 or less): that is 100% on screen
-        int normal = mNormalZoom > 0 ? mNormalZoom : 100;
-        int zoom = progress > 0 ? Math.round(normal + (fitZoom(normal) - normal) * progress) : mNormalZoom;
-        int margin = Math.round(fitMargin() * progress);
+        int zoom = fitted ? fitZoom(mNormalZoom > 0 ? mNormalZoom : 100) : mNormalZoom;
+        int margin = fitted ? fitMargin() : 0;
         ViewGroup.LayoutParams params = mVideoSurfaceRoot.getLayoutParams();
         if (params instanceof ViewGroup.MarginLayoutParams) {
             ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) params;
@@ -332,9 +300,8 @@ public class SurfacePlaybackFragment extends PlaybackSupportFragment {
         }
         mVideoSurfaceRoot.setZoom(zoom);
         if (mFrameMask != null) {
-            mFrameMask.setVisibility(progress > 0 ? View.VISIBLE : View.GONE);
-            mFrameMask.setAlpha(progress);
-            mFrameMask.invalidate();
+            // The visibility change and the target layout listener redraw the mask
+            mFrameMask.setVisibility(fitted ? View.VISIBLE : View.GONE);
         }
     }
 

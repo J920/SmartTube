@@ -5,7 +5,7 @@
     <gradient
         android:angle="270"
         android:type="linear"
-        android:startColor="#99000000"
+        android:startColor="@color/yt_player_scrim_top"
         android:centerColor="#00000000"
         android:centerY="0.4"
         android:endColor="@color/yt_player_scrim" />

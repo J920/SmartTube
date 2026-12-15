@@ -9,4 +9,9 @@
     <integer name="rail_item_fade_duration">120</integer>
     <!-- Collapsed rail over the scrolled cards: measured on the live app (about 95% opaque) -->
     <integer name="lb_browse_headers_rail_collapsed_alpha">242</integer>
+    <!-- MOD: player controls show/hide, YouTube TV like timings. Origin: 325, 500, 250, 325 -->
+    <integer name="lb_playback_bg_fade_in_ms">200</integer>
+    <integer name="lb_playback_bg_fade_out_ms">200</integer>
+    <integer name="lb_playback_controls_fade_in_ms">200</integer>
+    <integer name="lb_playback_controls_fade_out_ms">150</integer>
 </resources>

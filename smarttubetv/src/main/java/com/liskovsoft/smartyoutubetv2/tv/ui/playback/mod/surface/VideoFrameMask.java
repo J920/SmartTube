@@ -18,16 +18,17 @@ import com.liskovsoft.smartyoutubetv2.tv.R;
  */
 public class VideoFrameMask extends View {
     private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Path mPath = new Path();
+    // MOD: one small top-left corner wedge, built once and mirrored to the other corners.
+    // A full screen even-odd path was rasterized into a full screen mask texture on every redraw.
+    private final Path mCorner = new Path();
     private final RectF mVideoRect = new RectF();
-    private final float mRadius;
     private View mTarget;
 
     public VideoFrameMask(Context context) {
         super(context);
         mPaint.setColor(ContextCompat.getColor(context, R.color.yt_background));
         mPaint.setStyle(Paint.Style.FILL);
-        mRadius = context.getResources().getDimension(R.dimen.player_fit_video_corner_radius);
+        buildCorner(context.getResources().getDimension(R.dimen.player_fit_video_corner_radius));
         setFocusable(false);
         setClickable(false);
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
@@ -38,16 +39,47 @@ public class VideoFrameMask extends View {
         target.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> invalidate());
     }
 
+    /**
+     * The area outside of a quarter circle of the given radius, in the top-left corner at (0, 0).
+     */
+    private void buildCorner(float radius) {
+        mCorner.moveTo(0, 0);
+        mCorner.lineTo(radius, 0);
+        mCorner.arcTo(new RectF(0, 0, radius * 2, radius * 2), 270, -90);
+        mCorner.close();
+    }
+
     @Override
     protected void onDraw(Canvas canvas) {
         if (mTarget == null || mTarget.getWidth() == 0) {
             return;
         }
         mVideoRect.set(mTarget.getLeft(), mTarget.getTop(), mTarget.getRight(), mTarget.getBottom());
-        mPath.reset();
-        mPath.setFillType(Path.FillType.EVEN_ODD);
-        mPath.addRect(0, 0, getWidth(), getHeight(), Path.Direction.CW);
-        mPath.addRoundRect(mVideoRect, mRadius, mRadius, Path.Direction.CW);
-        canvas.drawPath(mPath, mPaint);
+        float width = getWidth();
+        float height = getHeight();
+        float left = mVideoRect.left;
+        float top = mVideoRect.top;
+        float right = mVideoRect.right;
+        float bottom = mVideoRect.bottom;
+
+        // The page color around the video: four plain rects
+        canvas.drawRect(0, 0, width, top, mPaint);
+        canvas.drawRect(0, bottom, width, height, mPaint);
+        canvas.drawRect(0, top, left, bottom, mPaint);
+        canvas.drawRect(right, top, width, bottom, mPaint);
+
+        // Rounded corners: the same cached path, mirrored
+        drawCorner(canvas, left, top, 1, 1);
+        drawCorner(canvas, right, top, -1, 1);
+        drawCorner(canvas, left, bottom, 1, -1);
+        drawCorner(canvas, right, bottom, -1, -1);
+    }
+
+    private void drawCorner(Canvas canvas, float x, float y, float scaleX, float scaleY) {
+        int count = canvas.save();
+        canvas.translate(x, y);
+        canvas.scale(scaleX, scaleY);
+        canvas.drawPath(mCorner, mPaint);
+        canvas.restoreToCount(count);
     }
 }

@@ -51,11 +51,21 @@ class ControlBar extends LinearLayout {
     public ControlBar(Context context, AttributeSet attrs) {
         super(context, attrs);
         resetFocus(); // MOD: reset global focus index
+        initClusterPaint();
     }
 
     public ControlBar(Context context, AttributeSet attrs, int defStyle) {
         super(context, attrs, defStyle);
         resetFocus(); // MOD: reset global focus index
+        initClusterPaint();
+    }
+
+    /**
+     * MOD: resolve the cluster pill color once, not on every draw (the bar redraws on every focus change)
+     */
+    private void initClusterPaint() {
+        mClusterPaint.setColor(androidx.core.content.ContextCompat.getColor(getContext(),
+                com.liskovsoft.smartyoutubetv2.tv.R.color.yt_player_button));
     }
 
     void setDefaultFocusToMiddle(boolean defaultFocusToMiddle) {
@@ -87,10 +97,6 @@ class ControlBar extends LinearLayout {
         return mDefaultFocusToMiddle ? getChildCount() / 2 : 0;
     }
 
-    /**
-     * MOD: YouTube TV like layout. Children [start, end) are centered in the bar, the children after them
-     * are pushed to the end of the bar. Pass start = -1 to use the regular layout.
-     */
     /**
      * MOD: YouTube TV like button groups. Each pair [start, end) of child indexes shares one rounded pill,
      * the buttons inside it have no gaps and no own background until focused.
@@ -139,8 +145,6 @@ class ControlBar extends LinearLayout {
     @Override
     protected void dispatchDraw(android.graphics.Canvas canvas) {
         if (mClusters.length > 0) {
-            mClusterPaint.setColor(androidx.core.content.ContextCompat.getColor(getContext(),
-                    com.liskovsoft.smartyoutubetv2.tv.R.color.yt_player_button));
             for (int i = 0; i + 1 < mClusters.length; i += 2) {
                 View first = null;
                 View last = null;
@@ -154,8 +158,9 @@ class ControlBar extends LinearLayout {
                     }
                 }
                 if (first != null) {
-                    mClusterRect.set(first.getLeft(), Math.min(first.getTop(), last.getTop()),
-                            last.getRight(), Math.max(first.getBottom(), last.getBottom()));
+                    // MOD: min/max: in RTL the first child is on the right
+                    mClusterRect.set(Math.min(first.getLeft(), last.getLeft()), Math.min(first.getTop(), last.getTop()),
+                            Math.max(first.getRight(), last.getRight()), Math.max(first.getBottom(), last.getBottom()));
                     float radius = mClusterRect.height() / 2;
                     canvas.drawRoundRect(mClusterRect, radius, radius, mClusterPaint);
                 }
@@ -164,6 +169,10 @@ class ControlBar extends LinearLayout {
         super.dispatchDraw(canvas);
     }
 
+    /**
+     * MOD: YouTube TV like layout. Children [start, end) are centered in the bar, the children after them
+     * are pushed to the end of the bar. Pass start = -1 to use the regular layout.
+     */
     void setGroups(int centerStart, int centerEnd, int defaultFocusIndex, int groupSpacing) {
         if (mCenterGroupStart == centerStart && mCenterGroupEnd == centerEnd
                 && mDefaultFocusIndex == defaultFocusIndex && mGroupSpacing == groupSpacing) {
