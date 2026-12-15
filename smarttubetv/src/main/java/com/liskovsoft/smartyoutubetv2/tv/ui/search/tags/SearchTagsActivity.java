@@ -20,10 +20,20 @@ public class SearchTagsActivity extends LeanbackActivity {
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
         // If there are no results found, press the left key to reselect the microphone
-        if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT && !mFragment.hasResults()) {
+        // MOD: not with the on-screen keyboard: LEFT moves between its keys and the suggestions
+        if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT && !mFragment.hasResults() && !mFragment.isSuggestionsListEnabled()) {
             mFragment.focusOnSearchField();
         }
         return super.onKeyDown(keyCode, event);
+    }
+
+    @Override
+    public void onBackPressed() {
+        // MOD: BACK returns to the keyboard first, then leaves the search
+        if (mFragment != null && mFragment.onBackPressed()) {
+            return;
+        }
+        super.onBackPressed();
     }
 
     @Override

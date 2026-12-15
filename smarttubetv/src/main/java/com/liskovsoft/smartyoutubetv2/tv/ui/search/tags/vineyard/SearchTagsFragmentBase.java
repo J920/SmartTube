@@ -291,22 +291,30 @@ public abstract class SearchTagsFragmentBase extends SearchSupportFragment
     // MOD: YouTube TV like suggestions list
     private final List<Tag> mSuggestions = new ArrayList<>();
 
-    private void updateSuggestionsList() {
-        List<String> labels = toCompletions(mSuggestions);
-        showSuggestions(new ArrayList<>(mSuggestions), labels != null ? labels : new ArrayList<>(), new OnSuggestionListener() {
-            @Override
-            public void onSuggestionClicked(Object item) {
-                onItemViewClicked(item);
-            }
+    // MOD: built once, the list rows read the label and the actions from it
+    private final OnSuggestionListener mSuggestionActions = new OnSuggestionListener() {
+        @Override
+        public CharSequence getSuggestionLabel(Object item) {
+            return ((Tag) item).tag;
+        }
 
-            @Override
-            public void onSuggestionLongPressed(Object item) {
-                OnItemLongPressedListener listener = mTagsPresenter.getOnItemViewLongPressedListener();
-                if (listener != null) {
-                    listener.onItemLongPressed(null, item);
-                }
+        @Override
+        public void onSuggestionClicked(Object item) {
+            onItemViewClicked(item);
+        }
+
+        @Override
+        public void onSuggestionLongPressed(Object item) {
+            OnItemLongPressedListener listener = mTagsPresenter.getOnItemViewLongPressedListener();
+            if (listener != null) {
+                listener.onItemLongPressed(null, item);
             }
-        });
+        }
+    };
+
+    private void updateSuggestionsList() {
+        // The list copies the items, no extra lists per key press
+        showSuggestions(mSuggestions, mSuggestionActions);
     }
 
     protected void removeTag(Tag tag) {

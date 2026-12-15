@@ -204,14 +204,24 @@ public class SearchTagsFragment extends SearchTagsFragmentBase {
     }
 
     @Override
-    protected void focusOnResults() {
-        if (mSearchData.isFocusOnResultsEnabled() && !TextUtils.isEmpty(mNewQuery)) {
-            super.focusOnResults();
-            if (getRowsSupportFragment() != null) {
-                // Move selection to the videos (second row)
-                getRowsSupportFragment().setSelectedPosition(findResultsIndex());
-            }
+    protected boolean focusOnResults() {
+        if (!mSearchData.isFocusOnResultsEnabled() || TextUtils.isEmpty(mNewQuery)) {
+            return false;
         }
+
+        // MOD: wait for the video rows: the tags row alone must not use up the one-time auto focus
+        int index = findResultsIndex();
+        if (index < 0) {
+            return false;
+        }
+
+        if (super.focusOnResults() && getRowsSupportFragment() != null) {
+            // Move selection to the videos (second row)
+            getRowsSupportFragment().setSelectedPosition(index);
+            return true;
+        }
+
+        return false;
     }
 
     /**

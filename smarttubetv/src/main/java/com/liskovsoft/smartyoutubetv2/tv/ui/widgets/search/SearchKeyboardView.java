@@ -1,6 +1,8 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.widgets.search;
 
 import android.content.Context;
+import android.content.res.ColorStateList;
+import android.graphics.Rect;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.text.Editable;
@@ -13,6 +15,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import androidx.core.content.ContextCompat;
+import androidx.core.view.ViewCompat;
 import androidx.core.widget.ImageViewCompat;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 
@@ -54,6 +57,11 @@ public class SearchKeyboardView extends LinearLayout {
     private String[] mLanguageLetters = LATIN;
     private TextView mSymbolsKey;
     private TextView mLanguageKey;
+    // MOD: the key that had focus last, restored when the keyboard gets focus back (BACK, empty lists, start)
+    private View mLastFocused;
+    // MOD: shared by all keys instead of a lookup per key
+    private Typeface mKeyTypeface;
+    private ColorStateList mKeyContentColor;
 
     public SearchKeyboardView(Context context) {
         super(context);
@@ -66,6 +74,8 @@ public class SearchKeyboardView extends LinearLayout {
     }
 
     private void init() {
+        mKeyTypeface = Typeface.create("sans-serif-medium", Typeface.NORMAL);
+        mKeyContentColor = ContextCompat.getColorStateList(getContext(), R.color.player_button_content);
         setOrientation(VERTICAL);
         setClipChildren(false);
         setClipToPadding(false);
@@ -109,9 +119,28 @@ public class SearchKeyboardView extends LinearLayout {
         mOnSubmitListener = listener;
     }
 
+    @Override
+    public void requestChildFocus(View child, View focused) {
+        super.requestChildFocus(child, focused);
+        mLastFocused = focused;
+    }
+
+    @Override
+    protected boolean onRequestFocusInDescendants(int direction, Rect previouslyFocusedRect) {
+        // Letter keys are rebuilt when switching symbols or language, so the old one may be gone
+        if (mLastFocused != null && ViewCompat.isAttachedToWindow(mLastFocused) && mLastFocused.isShown()
+                && mLastFocused.requestFocus()) {
+            return true;
+        }
+        return super.onRequestFocusInDescendants(direction, previouslyFocusedRect);
+    }
+
     private void showLetters(String[] letters) {
         mLetters = letters;
         mKeys.removeAllViews();
+        // MOD: the grid follows its script (Arabic right to left, Latin and digits left to right) in any UI direction.
+        // The side column keeps the UI direction, so it always faces the suggestions.
+        ViewCompat.setLayoutDirection(mKeys, letters == ARABIC ? ViewCompat.LAYOUT_DIRECTION_RTL : ViewCompat.LAYOUT_DIRECTION_LTR);
         LinearLayout row = null;
         for (int i = 0; i < letters.length; i++) {
             if (i % COLUMNS == 0) {
@@ -177,8 +206,8 @@ public class SearchKeyboardView extends LinearLayout {
         key.setGravity(Gravity.CENTER);
         key.setTextSize(TypedValue.COMPLEX_UNIT_PX, getResources().getDimension(square ?
                 R.dimen.search_keyboard_letter_text_size : R.dimen.search_keyboard_side_text_size));
-        key.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        key.setTextColor(ContextCompat.getColorStateList(getContext(), R.color.player_button_content));
+        key.setTypeface(mKeyTypeface);
+        key.setTextColor(mKeyContentColor);
         setupKey(key, R.drawable.search_key_background, listener);
         int size = dimen(R.dimen.search_keyboard_key_size);
         LayoutParams lp = new LayoutParams(square ? size : dimen(R.dimen.search_keyboard_side_key_width), size);
@@ -191,7 +220,7 @@ public class SearchKeyboardView extends LinearLayout {
         Drawable icon = ContextCompat.getDrawable(getContext(), iconResId);
         key.setImageDrawable(icon);
         key.setScaleType(ImageView.ScaleType.CENTER);
-        ImageViewCompat.setImageTintList(key, ContextCompat.getColorStateList(getContext(), R.color.player_button_content));
+        ImageViewCompat.setImageTintList(key, mKeyContentColor);
         setupKey(key, R.drawable.search_key_background, listener);
         key.setLayoutParams(new LayoutParams(dimen(R.dimen.search_keyboard_side_key_width), dimen(R.dimen.search_keyboard_key_size)));
         return key;
@@ -202,8 +231,8 @@ public class SearchKeyboardView extends LinearLayout {
         key.setText(getResources().getString(textResId).toUpperCase());
         key.setGravity(Gravity.CENTER);
         key.setTextSize(TypedValue.COMPLEX_UNIT_PX, getResources().getDimension(R.dimen.search_keyboard_action_text_size));
-        key.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        key.setTextColor(ContextCompat.getColorStateList(getContext(), R.color.player_button_content));
+        key.setTypeface(mKeyTypeface);
+        key.setTextColor(mKeyContentColor);
         setupKey(key, R.drawable.search_action_key_background, listener);
         int padding = dimen(R.dimen.search_keyboard_action_padding);
         key.setPaddingRelative(padding, 0, padding, 0);

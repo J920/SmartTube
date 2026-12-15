@@ -3,6 +3,8 @@ package com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.search;
 import android.Manifest;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.res.ColorStateList;
+import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.os.Handler;
@@ -13,6 +15,7 @@ import android.text.InputType;
 import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.util.Log;
+import android.view.FocusFinder;
 import android.view.LayoutInflater;
 import android.view.Gravity;
 import android.view.ViewTreeObserver;
@@ -24,11 +27,17 @@ import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.view.inputmethod.CompletionInfo;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.TextView;
+import androidx.core.content.ContextCompat;
+import androidx.core.view.ViewCompat;
+import androidx.core.widget.ImageViewCompat;
 import androidx.fragment.app.Fragment;
 import androidx.leanback.R;
 import androidx.leanback.app.BrowseSupportFragment;
 import androidx.leanback.app.RowsSupportFragment;
+import androidx.leanback.widget.BrowseFrameLayout;
 import androidx.leanback.widget.ObjectAdapter;
 import androidx.leanback.widget.ObjectAdapter.DataObserver;
 import androidx.leanback.widget.OnItemViewClickedListener;
@@ -48,8 +57,10 @@ import com.liskovsoft.sharedutils.helpers.MessageHelpers;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.SearchPresenter;
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
 import com.liskovsoft.smartyoutubetv2.tv.BuildConfig;
+import com.liskovsoft.smartyoutubetv2.tv.util.ViewUtil;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import static android.content.pm.PackageManager.PERMISSION_GRANTED;
@@ -360,7 +371,8 @@ public class SearchSupportFragment extends Fragment {
                 SearchPresenter.instance(v.getContext()).disposeActions();
             }
 
-            if (mIsKeyboardAutoShowEnabled && focused) {
+            // MOD: with the on-screen keyboard the field is only reached on purpose (UP), TextView still opens the IME on click
+            if (mIsKeyboardAutoShowEnabled && focused && mSearchKeyboard == null) {
                 Helpers.showKeyboardAlt(v.getContext(), v);
             }
         });
@@ -469,48 +481,117 @@ public class SearchSupportFragment extends Fragment {
     private ViewTreeObserver.OnGlobalFocusChangeListener mKeyboardFocusListener;
 
     private void addSearchKeyboard(View root) {
-        if (!(root instanceof FrameLayout) || mSearchTextEditor == null) {
+        // MOD: the keyboard is part of the YouTube TV styling, other color schemes keep the upstream search
+        if (!(root instanceof BrowseFrameLayout) || mSearchTextEditor == null
+                || !ViewUtil.isCardFocusRingEnabled(root.getContext())) {
             return;
         }
-        Context context = root.getContext();
-        mSearchKeyboard = new SearchKeyboardView(context);
+        BrowseFrameLayout frame = (BrowseFrameLayout) root;
+        mSearchKeyboard = new SearchKeyboardView(root.getContext());
         mSearchKeyboard.setTarget(mSearchTextEditor, () -> submitQuery(getSearchBarText()));
+        // Keyboard at the start edge, suggestions and results on its end side (START/END mirror in RTL)
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.END);
-        lp.topMargin = getResources().getDimensionPixelSize(com.liskovsoft.smartyoutubetv2.tv.R.dimen.search_keyboard_margin_top);
-        lp.setMarginEnd(getResources().getDimensionPixelSize(com.liskovsoft.smartyoutubetv2.tv.R.dimen.search_keyboard_margin_end));
-        ((FrameLayout) root).addView(mSearchKeyboard, lp);
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.START);
+        lp.topMargin = dimen(com.liskovsoft.smartyoutubetv2.tv.R.dimen.search_keyboard_margin_top);
+        lp.setMarginStart(dimen(com.liskovsoft.smartyoutubetv2.tv.R.dimen.search_keyboard_margin_start));
+        frame.addView(mSearchKeyboard, lp);
 
-        // Suggestions: a vertical list on the left of the keyboard
-        mSuggestionsPanel = new LinearLayout(context);
-        mSuggestionsPanel.setOrientation(LinearLayout.VERTICAL);
-        FrameLayout.LayoutParams suggestionsLp = new FrameLayout.LayoutParams(
-                getResources().getDimensionPixelSize(com.liskovsoft.smartyoutubetv2.tv.R.dimen.search_suggestions_width),
-                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.START);
-        suggestionsLp.topMargin = lp.topMargin;
-        suggestionsLp.setMarginStart(getResources().getDimensionPixelSize(com.liskovsoft.smartyoutubetv2.tv.R.dimen.search_suggestions_margin_start));
-        ((FrameLayout) root).addView(mSuggestionsPanel, suggestionsLp);
+        addSuggestionsPanel(frame, lp.topMargin);
 
         mResultsFrame = root.findViewById(R.id.lb_results_frame);
         setSearchKeyboardVisible(true);
 
-        // The keyboard stays while typing and leaves the whole screen to the results once they are browsed
-        mKeyboardFocusListener = (oldFocus, newFocus) -> {
-            if (newFocus == null || mResultsFrame == null) {
-                return;
+        mKeyboardFocusListener = this::onSearchFocusChanged;
+        // MOD: follow the window observer, so the listener never outlives the view
+        root.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override
+            public void onViewAttachedToWindow(View v) {
+                v.getViewTreeObserver().addOnGlobalFocusChangeListener(mKeyboardFocusListener);
             }
-            if (isDescendant(mResultsFrame, newFocus)) {
+
+            @Override
+            public void onViewDetachedFromWindow(View v) {
+                v.getViewTreeObserver().removeOnGlobalFocusChangeListener(mKeyboardFocusListener);
+            }
+        });
+        frame.setOnFocusSearchListener(this::onSearchFocusSearch);
+    }
+
+    /**
+     * MOD: the keyboard stays while typing and leaves the whole screen to the results once they hold focus.<br/>
+     * Not hidden on submit: that would drop focus from the pressed key or suggestion before the results exist.
+     */
+    private void onSearchFocusChanged(View oldFocus, View newFocus) {
+        if (newFocus == null || mResultsFrame == null) {
+            return;
+        }
+        if (isDescendant(mResultsFrame, newFocus)) {
+            if (hasResultRows()) {
+                setSearchKeyboardVisible(false);
+            } else if (mSearchKeyboard.getVisibility() == View.VISIBLE) {
                 // Nothing to browse yet: go to the keyboard instead
-                if ((mResultAdapter == null || mResultAdapter.size() == 0)
-                        && mSearchKeyboard.getVisibility() == View.VISIBLE) {
-                    mSearchKeyboard.requestFocus();
-                }
-            } else if (isDescendant(mSearchBar, newFocus)) {
-                // Back to typing
-                setSearchKeyboardVisible(true);
+                mSearchKeyboard.requestFocus();
             }
-        };
-        root.getViewTreeObserver().addOnGlobalFocusChangeListener(mKeyboardFocusListener);
+        } else if (isDescendant(mSearchBar, newFocus)) {
+            // Back to typing (UP from the results)
+            setSearchKeyboardVisible(true);
+        }
+    }
+
+    /**
+     * MOD: explicit routes between keyboard, suggestions and results, so they don't depend on pixel overlap.<br/>
+     * "Inward" is RIGHT in LTR and LEFT in RTL. Everything else uses the system focus finder.
+     */
+    private View onSearchFocusSearch(View focused, int direction) {
+        if (mSearchKeyboard == null || mSearchKeyboard.getVisibility() != View.VISIBLE) {
+            return null;
+        }
+        int toEnd = ViewCompat.getLayoutDirection(mSearchKeyboard) == ViewCompat.LAYOUT_DIRECTION_RTL ? View.FOCUS_LEFT : View.FOCUS_RIGHT;
+        boolean outward = direction == toEnd || direction == View.FOCUS_DOWN;
+
+        if (isDescendant(mSearchKeyboard, focused)) {
+            if (!outward || FocusFinder.getInstance().findNextFocus(mSearchKeyboard, focused, direction) != null) {
+                return null; // Still inside the keyboard, or UP to the search bar
+            }
+            View suggestion = direction == toEnd ? findNearestSuggestion(focused) : null;
+            return suggestion != null ? suggestion : getResultsOr(focused);
+        }
+
+        if (isDescendant(mSuggestionsPanel, focused)
+                && (direction == toEnd || (direction == View.FOCUS_DOWN && focused == getLastSuggestion()))) {
+            return getResultsOr(focused);
+        }
+
+        return null;
+    }
+
+    /**
+     * The results grid (it restores its selected card), or the fallback when there is nothing to browse.
+     */
+    private View getResultsOr(View fallback) {
+        VerticalGridView grid = mRowsSupportFragment != null ? mRowsSupportFragment.getVerticalGridView() : null;
+        return grid != null && hasResultRows() ? grid : fallback;
+    }
+
+    private boolean hasResultRows() {
+        return mResultAdapter != null && mResultAdapter.size() > 0;
+    }
+
+    /**
+     * MOD: BACK from the results, the suggestions or the search bar returns to the keyboard (on its last key).
+     *
+     * @return false when there is no keyboard or it is already focused, so BACK leaves the screen as before
+     */
+    public boolean onBackPressed() {
+        View root = getView();
+        View focused = root != null ? root.findFocus() : null;
+        if (mSearchKeyboard == null || focused == null || isDescendant(mSearchKeyboard, focused)) {
+            return false;
+        }
+        mStatus &= ~QUERY_COMPLETE; // Result rows that load later must not take focus back
+        setSearchKeyboardVisible(true); // GONE views can't take focus
+        mSearchKeyboard.requestFocus();
+        return true;
     }
 
     private void setSearchKeyboardVisible(boolean visible) {
@@ -523,10 +604,10 @@ public class SearchSupportFragment extends Fragment {
         }
         if (mResultsFrame != null && mResultsFrame.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
             ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) mResultsFrame.getLayoutParams();
-            int marginEnd = visible ? getResources().getDimensionPixelSize(
-                    com.liskovsoft.smartyoutubetv2.tv.R.dimen.search_keyboard_area_width) : 0;
-            if (lp.getMarginEnd() != marginEnd) {
-                lp.setMarginEnd(marginEnd);
+            // MOD: the keyboard is at the start edge now, so the results move to the end side of it
+            int marginStart = visible ? dimen(com.liskovsoft.smartyoutubetv2.tv.R.dimen.search_keyboard_area_width) : 0;
+            if (lp.getMarginStart() != marginStart) {
+                lp.setMarginStart(marginStart);
                 mResultsFrame.setLayoutParams(lp);
             }
         }
@@ -535,8 +616,14 @@ public class SearchSupportFragment extends Fragment {
     // MOD: YouTube TV like suggestions list
     private LinearLayout mSuggestionsPanel;
     private static final int MAX_SUGGESTIONS = 9;
+    // MOD: the rows are built once and only rebound while typing (no allocations per key, focus never drops)
+    private final TextView[] mSuggestionTexts = new TextView[MAX_SUGGESTIONS];
+    private final Object[] mSuggestionItems = new Object[MAX_SUGGESTIONS];
+    private int mSuggestionCount;
+    private OnSuggestionListener mSuggestionListener;
 
     public interface OnSuggestionListener {
+        CharSequence getSuggestionLabel(Object item);
         void onSuggestionClicked(Object item);
         void onSuggestionLongPressed(Object item);
     }
@@ -544,37 +631,94 @@ public class SearchSupportFragment extends Fragment {
     /**
      * MOD: the suggestions are shown in the vertical list (next to the keyboard) instead of the results.
      */
-    protected boolean isSuggestionsListEnabled() {
+    public boolean isSuggestionsListEnabled() {
         return mSuggestionsPanel != null;
     }
 
-    protected void showSuggestions(java.util.List<?> items, java.util.List<? extends CharSequence> labels, OnSuggestionListener listener) {
+    /**
+     * MOD: rebinds the existing rows in place. The items are copied, so the caller may reuse its list.
+     */
+    protected void showSuggestions(List<?> items, OnSuggestionListener listener) {
         if (mSuggestionsPanel == null) {
             return;
         }
+        mSuggestionListener = listener;
+        int count = Math.min(items.size(), MAX_SUGGESTIONS);
+        moveFocusOffHiddenSuggestion(count);
+        for (int i = 0; i < MAX_SUGGESTIONS; i++) {
+            boolean visible = i < count;
+            mSuggestionItems[i] = visible ? items.get(i) : null;
+            if (visible) {
+                CharSequence label = listener.getSuggestionLabel(mSuggestionItems[i]);
+                if (!TextUtils.equals(mSuggestionTexts[i].getText(), label)) {
+                    mSuggestionTexts[i].setText(label);
+                }
+            }
+            mSuggestionsPanel.getChildAt(i).setVisibility(visible ? View.VISIBLE : View.GONE);
+        }
+        mSuggestionCount = count;
+    }
+
+    /**
+     * Moves focus before its row hides: a hidden focused view hands focus to the first focusable view of the screen.
+     */
+    private void moveFocusOffHiddenSuggestion(int newCount) {
         View focused = mSuggestionsPanel.findFocus();
-        int focusedIndex = focused != null ? mSuggestionsPanel.indexOfChild(focused) : -1;
-        mSuggestionsPanel.removeAllViews();
-        for (int i = 0; i < items.size() && i < labels.size() && i < MAX_SUGGESTIONS; i++) {
-            Object item = items.get(i);
-            mSuggestionsPanel.addView(createSuggestionView(labels.get(i), v -> listener.onSuggestionClicked(item),
-                    v -> {
-                        listener.onSuggestionLongPressed(item);
-                        return true;
-                    }));
+        if (focused == null || mSuggestionsPanel.indexOfChild(focused) < newCount) {
+            return;
         }
-        if (focusedIndex >= 0 && mSuggestionsPanel.getChildCount() > 0) {
-            mSuggestionsPanel.getChildAt(Math.min(focusedIndex, mSuggestionsPanel.getChildCount() - 1)).requestFocus();
-        } else if (focusedIndex >= 0 && mSearchKeyboard != null) {
-            mSearchKeyboard.requestFocus();
+        if (newCount > 0) {
+            mSuggestionsPanel.getChildAt(newCount - 1).requestFocus();
+        } else if (mSearchKeyboard != null) {
+            mSearchKeyboard.requestFocus(); // Back on the last pressed key
         }
     }
 
-    protected void clearSuggestions() {
-        showSuggestions(java.util.Collections.emptyList(), java.util.Collections.emptyList(), null);
+    private View getLastSuggestion() {
+        return mSuggestionCount > 0 ? mSuggestionsPanel.getChildAt(mSuggestionCount - 1) : null;
     }
 
-    private View createSuggestionView(CharSequence label, View.OnClickListener onClick, View.OnLongClickListener onLongClick) {
+    /**
+     * The visible suggestion closest in height to the given view (used when entering the list from the keyboard).
+     */
+    private View findNearestSuggestion(View from) {
+        int[] location = new int[2];
+        from.getLocationInWindow(location);
+        int fromCenter = location[1] + from.getHeight() / 2;
+        View nearest = null;
+        int bestDistance = Integer.MAX_VALUE;
+        for (int i = 0; i < mSuggestionCount; i++) {
+            View row = mSuggestionsPanel.getChildAt(i);
+            row.getLocationInWindow(location);
+            int distance = Math.abs(location[1] + row.getHeight() / 2 - fromCenter);
+            if (distance < bestDistance) {
+                bestDistance = distance;
+                nearest = row;
+            }
+        }
+        return nearest;
+    }
+
+    private void addSuggestionsPanel(FrameLayout root, int topMargin) {
+        Context context = root.getContext();
+        mSuggestionsPanel = new LinearLayout(context);
+        mSuggestionsPanel.setOrientation(LinearLayout.VERTICAL);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                dimen(com.liskovsoft.smartyoutubetv2.tv.R.dimen.search_suggestions_width),
+                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.START);
+        lp.topMargin = topMargin;
+        lp.setMarginStart(dimen(com.liskovsoft.smartyoutubetv2.tv.R.dimen.search_keyboard_area_width)
+                + dimen(com.liskovsoft.smartyoutubetv2.tv.R.dimen.search_suggestions_margin_start));
+        root.addView(mSuggestionsPanel, lp);
+
+        ColorStateList contentColor = ContextCompat.getColorStateList(context, com.liskovsoft.smartyoutubetv2.tv.R.color.rail_item_content);
+        Typeface typeface = Typeface.create("sans-serif-medium", Typeface.BOLD);
+        for (int i = 0; i < MAX_SUGGESTIONS; i++) {
+            mSuggestionsPanel.addView(createSuggestionRow(i, contentColor, typeface));
+        }
+    }
+
+    private View createSuggestionRow(int index, ColorStateList contentColor, Typeface typeface) {
         Context context = mSuggestionsPanel.getContext();
         LinearLayout item = new LinearLayout(context);
         item.setOrientation(LinearLayout.HORIZONTAL);
@@ -582,40 +726,52 @@ public class SearchSupportFragment extends Fragment {
         item.setFocusable(true);
         item.setFocusableInTouchMode(false);
         item.setClickable(true);
+        item.setVisibility(View.GONE);
         item.setBackgroundResource(com.liskovsoft.smartyoutubetv2.tv.R.drawable.search_key_background);
-        int paddingH = getResources().getDimensionPixelSize(com.liskovsoft.smartyoutubetv2.tv.R.dimen.search_suggestion_padding_horizontal);
-        int paddingV = getResources().getDimensionPixelSize(com.liskovsoft.smartyoutubetv2.tv.R.dimen.search_suggestion_padding_vertical);
+        int paddingH = dimen(com.liskovsoft.smartyoutubetv2.tv.R.dimen.search_suggestion_padding_horizontal);
+        int paddingV = dimen(com.liskovsoft.smartyoutubetv2.tv.R.dimen.search_suggestion_padding_vertical);
         item.setPaddingRelative(paddingH, paddingV, paddingH, paddingV);
-        item.setOnClickListener(onClick);
-        item.setOnLongClickListener(onLongClick);
+        // One listener per row, it reads the item bound right now
+        item.setOnClickListener(v -> {
+            if (mSuggestionListener != null && mSuggestionItems[index] != null) {
+                mSuggestionListener.onSuggestionClicked(mSuggestionItems[index]);
+            }
+        });
+        item.setOnLongClickListener(v -> {
+            if (mSuggestionListener != null && mSuggestionItems[index] != null) {
+                mSuggestionListener.onSuggestionLongPressed(mSuggestionItems[index]);
+            }
+            return true;
+        });
 
-        android.content.res.ColorStateList contentColor =
-                androidx.core.content.ContextCompat.getColorStateList(context, com.liskovsoft.smartyoutubetv2.tv.R.color.rail_item_content);
-
-        android.widget.ImageView icon = new android.widget.ImageView(context);
+        ImageView icon = new ImageView(context);
         icon.setImageResource(com.liskovsoft.smartyoutubetv2.tv.R.drawable.rail_outline_search);
         icon.setDuplicateParentStateEnabled(true);
-        androidx.core.widget.ImageViewCompat.setImageTintList(icon, contentColor);
-        int iconSize = getResources().getDimensionPixelSize(com.liskovsoft.smartyoutubetv2.tv.R.dimen.search_suggestion_icon_size);
+        ImageViewCompat.setImageTintList(icon, contentColor);
+        int iconSize = dimen(com.liskovsoft.smartyoutubetv2.tv.R.dimen.search_suggestion_icon_size);
         item.addView(icon, new LinearLayout.LayoutParams(iconSize, iconSize));
 
-        android.widget.TextView text = new android.widget.TextView(context);
-        text.setText(label);
+        TextView text = new TextView(context);
         text.setSingleLine(true);
-        text.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        text.setEllipsize(TextUtils.TruncateAt.END);
         text.setDuplicateParentStateEnabled(true);
         text.setTextColor(contentColor);
-        text.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD));
+        text.setTypeface(typeface);
         text.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,
                 getResources().getDimension(com.liskovsoft.smartyoutubetv2.tv.R.dimen.search_suggestion_text_size));
         LinearLayout.LayoutParams textLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
-        textLp.setMarginStart(getResources().getDimensionPixelSize(com.liskovsoft.smartyoutubetv2.tv.R.dimen.search_suggestion_text_margin));
+        textLp.setMarginStart(dimen(com.liskovsoft.smartyoutubetv2.tv.R.dimen.search_suggestion_text_margin));
         item.addView(text, textLp);
+        mSuggestionTexts[index] = text;
 
         LinearLayout.LayoutParams itemLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        itemLp.bottomMargin = getResources().getDimensionPixelSize(com.liskovsoft.smartyoutubetv2.tv.R.dimen.search_suggestion_spacing);
+        itemLp.bottomMargin = dimen(com.liskovsoft.smartyoutubetv2.tv.R.dimen.search_suggestion_spacing);
         item.setLayoutParams(itemLp);
         return item;
+    }
+
+    private int dimen(int resId) {
+        return getResources().getDimensionPixelSize(resId);
     }
 
     private static boolean isDescendant(View parent, View view) {
@@ -676,6 +832,18 @@ public class SearchSupportFragment extends Fragment {
     public void onPause() {
         releaseRecognizer();
         super.onPause();
+    }
+
+    @Override
+    public void onDestroyView() {
+        // MOD: drop the keyboard views (the focus listener goes with the window, see addSearchKeyboard)
+        mSearchKeyboard = null;
+        mSuggestionsPanel = null;
+        mResultsFrame = null;
+        mSuggestionCount = 0;
+        Arrays.fill(mSuggestionItems, null);
+        Arrays.fill(mSuggestionTexts, null);
+        super.onDestroyView();
     }
 
     @Override
@@ -946,6 +1114,12 @@ public class SearchSupportFragment extends Fragment {
     }
 
     public void focusOnSearchField() {
+        // MOD: the on-screen keyboard is the entry point (the text field stays reachable with UP for other IMEs)
+        if (mSearchKeyboard != null) {
+            setSearchKeyboardVisible(true);
+            mSearchKeyboard.requestFocus();
+            return;
+        }
         mSearchTextEditor.requestFocus(); // MOD: focus on search field
     }
 
@@ -956,17 +1130,23 @@ public class SearchSupportFragment extends Fragment {
     /**
      * Select rows container after query submit<br/>
      * May helps with "hide kbd on back properly"
+     *
+     * @return true when the results took focus
      */
-    protected void focusOnResults() {
+    protected boolean focusOnResults() {
         if (mRowsSupportFragment == null || mRowsSupportFragment.getVerticalGridView() == null
-                || mResultAdapter == null || mResultAdapter.size() == 0) {
-            return;
+                || !hasResultRows()) {
+            return false;
         }
 
         // MOD: hide kbd on back properly
         if (mRowsSupportFragment.getVerticalGridView().requestFocus()) {
-            mStatus &= ~RESULTS_CHANGED;
+            // MOD: auto focus once per submit, so result rows that load later never take focus back
+            mStatus &= ~(RESULTS_CHANGED | QUERY_COMPLETE);
+            return true;
         }
+
+        return false;
     }
 
     protected void selectAllText() {
@@ -1027,8 +1207,7 @@ public class SearchSupportFragment extends Fragment {
         }
 
         queryComplete();
-        // MOD: the results take the whole screen once the search is submitted
-        setSearchKeyboardVisible(false);
+        // MOD: the keyboard hides once the results take focus (see onSearchFocusChanged), not here
         if (null != mProvider) {
             mProvider.onQueryTextSubmit(query);
         }

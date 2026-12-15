@@ -179,7 +179,7 @@
     <dimen name="search_keyboard_action_padding">18dp</dimen>
     <dimen name="search_keyboard_action_text_size">15sp</dimen>
     <dimen name="search_keyboard_margin_top">104dp</dimen>
-    <dimen name="search_keyboard_margin_end">48dp</dimen>
+    <dimen name="search_keyboard_margin_start">48dp</dimen>
     <dimen name="search_suggestions_width">420dp</dimen>
     <dimen name="search_suggestions_margin_start">40dp</dimen>
     <dimen name="search_suggestion_padding_horizontal">14dp</dimen>
