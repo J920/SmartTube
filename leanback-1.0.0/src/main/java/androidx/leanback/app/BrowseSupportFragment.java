@@ -27,6 +27,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewGroup.MarginLayoutParams;
 import android.view.ViewTreeObserver;
+import android.view.animation.DecelerateInterpolator;
 
 import androidx.annotation.ColorInt;
 import androidx.core.view.ViewCompat;
@@ -1377,16 +1378,30 @@ public class BrowseSupportFragment extends BaseSupportFragment {
         return root;
     }
 
-    void createHeadersTransition() {
-        mHeadersTransition = TransitionHelper.loadTransition(getContext(),
-                mShowingHeaders
-                        ? R.transition.lb_browse_headers_in : R.transition.lb_browse_headers_out);
+    // MOD: same curve as decelerate_cubic in lb_browse_headers_in/out
+    private static final DecelerateInterpolator RAIL_INTERPOLATOR = new DecelerateInterpolator(1.5f);
 
-        // MOD: rail mode: only the rail slides. The content (all the rows and cards) moves at once:
-        // capturing and animating it on every frame is too heavy for TV hardware.
-        if (isHeadersRailEnabled() && mScaleFrameLayout != null) {
-            TransitionHelper.exclude(mHeadersTransition, mScaleFrameLayout, true);
-            TransitionHelper.excludeChildren(mHeadersTransition, mScaleFrameLayout, true);
+    void createHeadersTransition() {
+        // MOD: rail mode: only the rail width changes (the content stays, the labels show/hide at once), so animate
+        // just the dock bounds instead of capturing every view of the browse frame for bounds and fades
+        View dock = isHeadersRailEnabled() && mBrowseFrame != null
+                ? mBrowseFrame.findViewById(R.id.browse_headers_dock) : null;
+        if (dock != null) {
+            mHeadersTransition = TransitionHelper.createChangeBounds(false);
+            TransitionHelper.setDuration(mHeadersTransition,
+                    getResources().getInteger(R.integer.lb_browse_headers_transition_duration));
+            TransitionHelper.setInterpolator(mHeadersTransition, RAIL_INTERPOLATOR);
+            TransitionHelper.addTarget(mHeadersTransition, dock);
+            // MOD: RTL: the dock grows from its right edge, so the headers inside it move from a negative left
+            // to 0. Animate them too or the icons jump off the rail during the transition (no-op in LTR).
+            View headers = mHeadersSupportFragment != null ? mHeadersSupportFragment.getView() : null;
+            if (headers != null) {
+                TransitionHelper.addTarget(mHeadersTransition, headers);
+            }
+        } else {
+            mHeadersTransition = TransitionHelper.loadTransition(getContext(),
+                    mShowingHeaders
+                            ? R.transition.lb_browse_headers_in : R.transition.lb_browse_headers_out);
         }
 
         TransitionHelper.addTransitionListener(mHeadersTransition, new TransitionListener() {
@@ -1508,8 +1523,7 @@ public class BrowseSupportFragment extends BaseSupportFragment {
         if (isHeadersRailEnabled()) {
             // MOD: collapsed headers become a narrow icon rail. The headers keep their full width and the
             // dock around them clips them: a narrower headers list would scroll its wider items sideways.
-            lp.setMarginStart(0);
-            lp.width = mHeadersFullWidth;
+            // So only the dock is laid out again, the headers list keeps its layout.
             View dock = mBrowseFrame != null ? mBrowseFrame.findViewById(R.id.browse_headers_dock) : null;
             if (dock != null) {
                 ViewGroup.LayoutParams dockLp = dock.getLayoutParams();
@@ -1520,19 +1534,16 @@ public class BrowseSupportFragment extends BaseSupportFragment {
                     ((ViewGroup) dock).setClipChildren(true);
                 }
             }
-            // The list follows the rail width: lay the items out again at the new width
-            final View headersList = mHeadersSupportFragment.getVerticalGridView();
-            if (headersList != null) {
-                headersList.post(headersList::requestLayout);
+            if (lp.getMarginStart() == 0 && lp.width == mHeadersFullWidth) {
+                return;
             }
+            lp.setMarginStart(0);
+            lp.width = mHeadersFullWidth;
         } else {
             lp.setMarginStart(onScreen ? 0 : -mContainerListMarginStart);
         }
         containerList.setLayoutParams(lp);
     }
-
-    private android.animation.ValueAnimator mHeadersPanelAnimator;
-    private int mHeadersPanelColor;
 
     /**
      * MOD: color of the rail panel. The collapsed rail is the page color, slightly see-through so that the cards
@@ -1549,29 +1560,6 @@ public class BrowseSupportFragment extends BaseSupportFragment {
         int alpha = Math.min(Color.alpha(mBrandColor),
                 getResources().getInteger(R.integer.lb_browse_headers_rail_collapsed_alpha));
         return (mBrandColor & 0x00FFFFFF) | (alpha << 24);
-    }
-
-    private void animateHeadersPanelColor(boolean expanded) {
-        if (mHeadersSupportFragment == null) {
-            return;
-        }
-        int from = mHeadersPanelColor != 0 ? mHeadersPanelColor : getHeadersPanelColor(!expanded);
-        int to = getHeadersPanelColor(expanded);
-        if (from == to) {
-            return;
-        }
-        if (mHeadersPanelAnimator != null) {
-            mHeadersPanelAnimator.cancel();
-        }
-        mHeadersPanelAnimator = android.animation.ValueAnimator.ofObject(new android.animation.ArgbEvaluator(), from, to);
-        mHeadersPanelAnimator.setDuration(getResources().getInteger(R.integer.lb_browse_headers_transition_duration));
-        mHeadersPanelAnimator.addUpdateListener(animation -> {
-            mHeadersPanelColor = (int) animation.getAnimatedValue();
-            if (mHeadersSupportFragment != null && mHeadersSupportFragment.getView() != null) {
-                mHeadersSupportFragment.setBackgroundColor(mHeadersPanelColor);
-            }
-        });
-        mHeadersPanelAnimator.start();
     }
 
     /**
@@ -1599,7 +1587,8 @@ public class BrowseSupportFragment extends BaseSupportFragment {
         mMainFragmentAdapter.setExpand(expand);
 
         if (railEnabled) {
-            animateHeadersPanelColor(!expand);
+            // MOD: set once, no color animator: a per frame color change rebuilt the panel during the rail transition
+            mHeadersSupportFragment.setRailPanelColor(getHeadersPanelColor(!expand));
             // MOD: the title row (search, accounts...) stays with the content, under the open rail
             View titleView = getTitleView();
             if (titleView != null && titleView.getTranslationX() != 0) {

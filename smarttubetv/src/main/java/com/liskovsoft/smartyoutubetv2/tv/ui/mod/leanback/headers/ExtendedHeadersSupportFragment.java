@@ -64,8 +64,7 @@ public class ExtendedHeadersSupportFragment extends HeadersSupportFragment {
 
     private void addRailTop(View root) {
         VerticalGridView grid = getVerticalGridView();
-        if (!(root instanceof RelativeLayout) || grid == null
-                || getResources().getDimensionPixelSize(R.dimen.lb_browse_headers_rail_width) <= 0) {
+        if (!(root instanceof RelativeLayout) || grid == null || !isRailEnabled()) {
             return;
         }
 
@@ -110,6 +109,7 @@ public class ExtendedHeadersSupportFragment extends HeadersSupportFragment {
         lp.setMarginEnd(getResources().getDimensionPixelSize(R.dimen.rail_item_margin_end));
         lp.bottomMargin = getResources().getDimensionPixelSize(R.dimen.browse_headers_vertical_spacing);
         parent.addView(item, lp);
+        registerRailLabel(item); // MOD: the label shows/hides with the rail like the section labels
         return item;
     }
 

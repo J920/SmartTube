@@ -113,8 +113,6 @@
     <!-- Width of the focus highlight in the open rail: column width - rail_item_margin_end -->
     <dimen name="rail_item_width">239dp</dimen>
     <dimen name="rail_padding_top">16dp</dimen>
-    <!-- Icons of the other sections in the collapsed rail -->
-    <item name="rail_item_unselect_alpha" type="fraction">100%</item>
     <!-- Shelf titles stay readable (YouTube TV like). Origin: 50% -->
     <item name="lb_browse_header_unselect_alpha" type="fraction">90%</item>
     <dimen name="rail_item_padding_horizontal">14dp</dimen>
