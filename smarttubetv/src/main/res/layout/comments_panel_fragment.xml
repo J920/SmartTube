@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MOD: YouTube TV like comments column (YouTube TV color scheme only, other schemes use chat_preference_fragment.xml).
+     Keeps the ids of chat_preference_fragment.xml, so ViewUtil.enableTransparentDialog still works. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/main_frame"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/yt_background"
+    android:orientation="vertical"
+    android:paddingStart="@dimen/comments_panel_padding_horizontal"
+    android:paddingEnd="@dimen/comments_panel_padding_horizontal"
+    android:transitionGroup="false">
+
+    <FrameLayout
+        android:id="@+id/decor_title_container"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+        <TextView
+            android:id="@+id/decor_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingTop="@dimen/comments_title_padding_top"
+            android:paddingBottom="@dimen/comments_title_padding_bottom"
+            android:ellipsize="end"
+            android:fontFamily="sans-serif"
+            android:singleLine="true"
+            android:textAlignment="viewStart"
+            android:textColor="@color/yt_text_primary"
+            android:textSize="@dimen/comments_title_text_size"
+            android:textStyle="bold" />
+    </FrameLayout>
+
+    <!-- Replies: the opened comment, drawn plain above its replies -->
+    <include
+        android:id="@+id/comments_parent"
+        layout="@layout/comment_item"
+        android:visibility="gone" />
+
+    <com.stfalcon.chatkit.messages.MessagesList
+        android:id="@+id/messagesList"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipToPadding="false"
+        app:isMessageFocusable="true"
+        app:showIncomingTime="false" />
+
+</LinearLayout>

@@ -45,6 +45,7 @@ public class AppDialogFragment extends LeanbackSettingsFragment implements AppDi
     private boolean mIsOverlay;
     private boolean mIsPaused;
     private int mId;
+    private int mThrottleKeyDownCount;
 
     private static final String PREFERENCE_FRAGMENT_TAG =
             "androidx.leanback.preference.LeanbackSettingsFragment.PREFERENCE_FRAGMENT";
@@ -181,10 +182,14 @@ public class AppDialogFragment extends LeanbackSettingsFragment implements AppDi
 
             return true;
         } else if (pref instanceof CommentsPreference) {
-            ((MotherActivity) getActivity()).enableThrottleKeyDown(true);
+            // MOD: the key throttle is enabled by the comments panel itself (see enableThrottleKeyDown)
             CommentsPreference commentsPreference = (CommentsPreference) pref;
             CommentsPreferenceDialogFragment f = CommentsPreferenceDialogFragment.newInstance(commentsPreference.getCommentsReceiver(), commentsPreference.getKey());
             f.enableTransparent(mIsTransparent);
+            if (ViewUtil.isCardFocusRingEnabled(getActivity())) {
+                // MOD: set before the transaction reads them (too late in the fragment's onCreate)
+                f.disableTransitions();
+            }
             f.setTargetFragment(caller, 0);
             f.setPreference(pref);
             startPreferenceFragment(f);
@@ -293,6 +298,19 @@ public class AppDialogFragment extends LeanbackSettingsFragment implements AppDi
     public void onFinish() {
         mPresenter.onFinish();
     }
+
+    /**
+     * MOD: the key throttle (RecyclerView lose focus fix) is on while a comments panel is resumed.<br/>
+     * Was turned on with the first comments panel and never off, so it stayed for the other dialogs.<br/>
+     * Counted, because a pushed or popped panel resumes before the previous one pauses.
+     */
+    public void enableThrottleKeyDown(boolean enable) {
+        mThrottleKeyDownCount = Math.max(0, mThrottleKeyDownCount + (enable ? 1 : -1));
+
+        if (getActivity() instanceof MotherActivity) {
+            ((MotherActivity) getActivity()).enableThrottleKeyDown(mThrottleKeyDownCount > 0);
+        }
+    }
     
     public static class AppPreferenceFragment extends LeanbackPreferenceFragment {
         private static final String TAG = AppPreferenceFragment.class.getSimpleName();
@@ -320,9 +338,9 @@ public class AppDialogFragment extends LeanbackSettingsFragment implements AppDi
 
             if (mIsTransparent && view != null) {
                 // Enable transparent shadow outline on parent (R.id.settings_preference_fragment_container)
-                ViewUtil.enableTransparentDialog(getActivity(), getParentFragment().getView());
+                DialogUtil.enableTransparentDialog(getActivity(), getParentFragment().getView());
                 // Enable transparency on child fragment itself (isn't attached to parent yet)
-                ViewUtil.enableTransparentDialog(getActivity(), view);
+                DialogUtil.enableTransparentDialog(getActivity(), view);
             }
 
             return view;

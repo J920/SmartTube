@@ -9,7 +9,7 @@ import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.RecyclerView.Adapter;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.preference.LeanbackListPreferenceDialogFragment;
-import com.liskovsoft.smartyoutubetv2.tv.util.ViewUtil;
+import com.liskovsoft.smartyoutubetv2.tv.ui.dialogs.DialogUtil;
 
 import java.util.Set;
 
@@ -38,7 +38,7 @@ public class StringListPreferenceDialogFragment extends LeanbackListPreferenceDi
         View view = super.onCreateView(inflater, container, savedInstanceState);
 
         if (mIsTransparent && view != null) {
-            ViewUtil.enableTransparentDialog(getActivity(), view);
+            DialogUtil.enableTransparentDialog(getActivity(), view);
         }
 
         return view;

@@ -788,4 +788,8 @@
     <string name="switcher_video_quality">Video quality</string>
     <string name="switcher_audio_language">Audio language</string>
     <string name="switcher_show_all">Show all</string>
+
+    <!-- MOD: YouTube TV like comments panel -->
+    <string name="comments">Comments</string>
+    <string name="replies">Replies</string>
 </resources>

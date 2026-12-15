@@ -25,6 +25,9 @@ public class ChatItemMessage implements IMessage {
     private ChatItemAuthor mAuthor;
     private Date mCreatedAt;
     private CommentItem mCommentItem;
+    // MOD: a long comment is split into several cards: only the first shows the author, only the last the counters
+    private boolean mIsFirstPart = true;
+    private boolean mIsLastPart = true;
 
     public static ChatItemMessage from(ChatItem chatItem) {
         ChatItemMessage message = new ChatItemMessage();
@@ -39,9 +42,8 @@ public class ChatItemMessage implements IMessage {
     }
 
     public static ChatItemMessage from(Context context, CommentItem commentItem) {
-        ChatItemMessage message = new ChatItemMessage();
-        message.mId = commentItem.getId();
-        if (commentItem.getMessage() != null && !commentItem.getMessage().trim().isEmpty()) {
+        CharSequence text = null;
+        if (hasMessage(commentItem)) {
             CharSequence header = ServiceHelper.combineItems(
                     " " + Video.TERTIARY_TEXT_DELIM + " ",
                     commentItem.getAuthorName(),
@@ -49,8 +51,23 @@ public class ChatItemMessage implements IMessage {
                     commentItem.getPublishedDate(),
                     commentItem.getReplyCount(),
                     commentItem.isLiked() ? String.format("(%s)", context.getString(R.string.you_liked)) : null);
-            message.mText = TextUtils.concat(Utils.bold(header), "\n", Utils.createSmallNewLine(), commentItem.getMessage());
+            text = TextUtils.concat(Utils.bold(header), "\n", Utils.createSmallNewLine(), commentItem.getMessage());
         }
+
+        return from(commentItem, text);
+    }
+
+    /**
+     * MOD: YouTube TV like comment card. The card draws the author, the date and the counters itself (see {@link CommentCard}).
+     */
+    public static ChatItemMessage fromCard(CommentItem commentItem) {
+        return from(commentItem, hasMessage(commentItem) ? commentItem.getMessage() : null);
+    }
+
+    private static ChatItemMessage from(CommentItem commentItem, CharSequence text) {
+        ChatItemMessage message = new ChatItemMessage();
+        message.mId = commentItem.getId();
+        message.mText = text;
         message.mAuthor = ChatItemAuthor.from(commentItem);
         message.mCreatedAt = new Date();
         message.mCommentItem = commentItem;
@@ -58,7 +75,18 @@ public class ChatItemMessage implements IMessage {
         return message;
     }
 
+    private static boolean hasMessage(CommentItem commentItem) {
+        return commentItem.getMessage() != null && !commentItem.getMessage().trim().isEmpty();
+    }
+
     public static List<ChatItemMessage> fromSplit(Context context, CommentItem commentItem) {
+        return fromSplit(context, commentItem, false);
+    }
+
+    /**
+     * MOD: isCard - YouTube TV like comment cards (see {@link #fromCard})
+     */
+    public static List<ChatItemMessage> fromSplit(Context context, CommentItem commentItem, boolean isCard) {
         if (shouldSplit(commentItem)) {
             List<String> comments = Helpers.splitStringBySize(commentItem.getMessage(), getRealMaxLen(commentItem.getMessage()));
             List<ChatItemMessage> result = new ArrayList<>();
@@ -66,7 +94,7 @@ public class ChatItemMessage implements IMessage {
                 String prefix = i > 0 ? "..." : "";
                 String postfix = i < (comments.size() - 1) ? "..." : "";
                 String comment = prefix + comments.get(i) + postfix;
-                result.add(from(context, new CommentItem() {
+                CommentItem part = new CommentItem() {
                     public String getId() {
                         return String.valueOf(comment.hashCode());
                     }
@@ -107,12 +135,16 @@ public class ChatItemMessage implements IMessage {
                     public boolean isEmpty() {
                         return commentItem.isEmpty();
                     }
-                }));
+                };
+                ChatItemMessage message = isCard ? fromCard(part) : from(context, part);
+                message.mIsFirstPart = i == 0;
+                message.mIsLastPart = i == comments.size() - 1;
+                result.add(message);
             }
             return result;
         }
 
-        return Collections.singletonList(from(context, commentItem));
+        return Collections.singletonList(isCard ? fromCard(commentItem) : from(context, commentItem));
     }
 
     public static boolean shouldSplit(CommentItem commentItem) {
@@ -183,5 +215,13 @@ public class ChatItemMessage implements IMessage {
 
     public CommentItem getCommentItem() {
         return mCommentItem;
+    }
+
+    public boolean isFirstPart() {
+        return mIsFirstPart;
+    }
+
+    public boolean isLastPart() {
+        return mIsLastPart;
     }
 }

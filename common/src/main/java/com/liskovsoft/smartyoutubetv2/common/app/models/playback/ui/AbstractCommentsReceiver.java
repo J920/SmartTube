@@ -72,4 +72,9 @@ public abstract class AbstractCommentsReceiver implements CommentsReceiver {
     public String getErrorMessage() {
         return mContext.getString(R.string.section_is_empty);
     }
+
+    @Override
+    public CommentItem getParentComment() {
+        return null;
+    }
 }

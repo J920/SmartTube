@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MOD: YouTube TV like comment card (bound by CommentCard).
+     Children duplicate the card state, so text and icons turn dark on the light focused card without any code on focus. -->
+<com.stfalcon.chatkit.commons.widgets.FocusFixLinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="@dimen/comment_card_gap"
+    android:padding="@dimen/comment_card_padding"
+    android:background="@drawable/comment_card_background"
+    android:orientation="vertical"
+    android:focusable="true"
+    android:clickable="true"
+    android:descendantFocusability="blocksDescendants">
+
+    <LinearLayout
+        android:id="@+id/comment_header"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:duplicateParentState="true"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ImageView
+            android:id="@+id/comment_avatar"
+            android:layout_width="@dimen/comment_avatar_size"
+            android:layout_height="@dimen/comment_avatar_size"
+            android:layout_marginEnd="@dimen/comment_avatar_margin_end"
+            android:scaleType="centerCrop"
+            tools:ignore="ContentDescription" />
+
+        <!-- '@handle • 5 years ago': the handle is a white medium span, the rest uses the grey text color -->
+        <TextView
+            android:id="@+id/comment_author"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:duplicateParentState="true"
+            android:ellipsize="end"
+            android:fontFamily="sans-serif"
+            android:singleLine="true"
+            android:textAlignment="viewStart"
+            android:textColor="@color/comment_secondary_content"
+            android:textSize="@dimen/comment_text_size" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/comment_body"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/comment_body_margin_top"
+        android:duplicateParentState="true"
+        android:fontFamily="sans-serif"
+        android:lineSpacingExtra="@dimen/comment_body_line_spacing_extra"
+        android:maxLines="50"
+        android:textAlignment="viewStart"
+        android:textColor="@color/dialog_item_primary_text"
+        android:textSize="@dimen/comment_text_size" />
+
+    <LinearLayout
+        android:id="@+id/comment_footer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/comment_footer_margin_top"
+        android:duplicateParentState="true"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ImageView
+            android:id="@+id/comment_like_icon"
+            android:layout_width="@dimen/comment_footer_icon_size"
+            android:layout_height="@dimen/comment_footer_icon_size"
+            android:layout_marginEnd="@dimen/comment_footer_icon_margin_end"
+            android:duplicateParentState="true"
+            android:src="@drawable/comment_ic_like"
+            tools:ignore="ContentDescription" />
+
+        <TextView
+            android:id="@+id/comment_like_count"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="@dimen/comment_footer_item_spacing"
+            android:duplicateParentState="true"
+            android:singleLine="true"
+            android:textColor="@color/comment_secondary_content"
+            android:textSize="@dimen/comment_text_size" />
+
+        <ImageView
+            android:id="@+id/comment_reply_icon"
+            android:layout_width="@dimen/comment_footer_icon_size"
+            android:layout_height="@dimen/comment_footer_icon_size"
+            android:layout_marginEnd="@dimen/comment_footer_icon_margin_end"
+            android:duplicateParentState="true"
+            android:src="@drawable/comment_ic_reply"
+            tools:ignore="ContentDescription" />
+
+        <TextView
+            android:id="@+id/comment_reply_count"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:duplicateParentState="true"
+            android:singleLine="true"
+            android:textColor="@color/comment_secondary_content"
+            android:textSize="@dimen/comment_text_size" />
+    </LinearLayout>
+
+</com.stfalcon.chatkit.commons.widgets.FocusFixLinearLayout>

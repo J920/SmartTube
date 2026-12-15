@@ -9,4 +9,7 @@
     <integer name="rail_item_fade_duration">120</integer>
     <!-- Collapsed rail over the scrolled cards: measured on the live app (about 95% opaque) -->
     <integer name="lb_browse_headers_rail_collapsed_alpha">242</integer>
+
+    <!-- MOD: the parent comment drawn above its replies keeps a few lines, the replies get the room -->
+    <integer name="comment_parent_max_lines">4</integer>
 </resources>

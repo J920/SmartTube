@@ -17,7 +17,9 @@
 package com.stfalcon.chatkit.messages;
 
 import android.content.Context;
+import android.graphics.Rect;
 import android.util.AttributeSet;
+import android.view.View;
 
 import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.DefaultItemAnimator;
@@ -32,6 +34,7 @@ import com.stfalcon.chatkit.commons.models.IMessage;
  */
 public class MessagesList extends RecyclerView {
     private MessagesListStyle messagesListStyle;
+    private float focusOffsetFraction = -1;
 
     public MessagesList(Context context) {
         super(context);
@@ -79,8 +82,7 @@ public class MessagesList extends RecyclerView {
         SimpleItemAnimator itemAnimator = new DefaultItemAnimator();
         itemAnimator.setSupportsChangeAnimations(false);
 
-        LinearLayoutManager layoutManager = new LinearLayoutManager(getContext(),
-                LinearLayoutManager.VERTICAL, reverseLayout);
+        LinearLayoutManager layoutManager = new FocusOffsetLayoutManager(getContext(), reverseLayout);
 
         // The solution for aligning items to the top instead of bottom
         // https://stackoverflow.com/questions/46168245/recyclerview-reverse-order
@@ -95,8 +97,50 @@ public class MessagesList extends RecyclerView {
         super.setAdapter(adapter);
     }
 
+    /**
+     * MOD: keep the focused message at a fixed offset from the top, so each key press scrolls the same way.<br/>
+     * Off by default (the list only scrolls until the message is visible).
+     *
+     * @param fraction offset from the top as a fraction of the list height, negative to turn off
+     */
+    public void setFocusOffsetFraction(float fraction) {
+        focusOffsetFraction = fraction;
+    }
+
     @SuppressWarnings("ResourceType")
     private void parseStyle(Context context, AttributeSet attrs) {
         messagesListStyle = MessagesListStyle.parse(context, attrs);
+    }
+
+    /**
+     * MOD: see {@link #setFocusOffsetFraction(float)}
+     */
+    private final class FocusOffsetLayoutManager extends LinearLayoutManager {
+        FocusOffsetLayoutManager(Context context, boolean reverseLayout) {
+            super(context, LinearLayoutManager.VERTICAL, reverseLayout);
+        }
+
+        @Override
+        public boolean requestChildRectangleOnScreen(RecyclerView parent, View child, Rect rect, boolean immediate,
+                                                     boolean focusedChildVisible) {
+            if (focusOffsetFraction < 0) {
+                return super.requestChildRectangleOnScreen(parent, child, rect, immediate, focusedChildVisible);
+            }
+
+            int target = parent.getPaddingTop() + (int) (parent.getHeight() * focusOffsetFraction);
+            // A message taller than the room below the offset starts at the top instead
+            int dy = child.getHeight() > parent.getHeight() - target ?
+                    child.getTop() - parent.getPaddingTop() : child.getTop() - target;
+
+            if (dy != 0) {
+                if (immediate) {
+                    parent.scrollBy(0, dy);
+                } else {
+                    parent.smoothScrollBy(0, dy);
+                }
+            }
+
+            return true;
+        }
     }
 }
