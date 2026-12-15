@@ -205,12 +205,18 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
 
     @Override
     public void onDestroyView() {
+        // MOD: a pending switchers refresh is for the view that goes away
+        if (getView() != null) {
+            getView().removeCallbacks(mRefreshSwitchers);
+        }
+
         super.onDestroyView();
 
         // MOD: drop the cached views of the controls row
         mControlsRow = null;
         mTitleCard = null;
         mScrimRow = null;
+        mRefreshedSwitcher = null;
     }
 
     @Override
@@ -221,7 +227,11 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
             mShortsLayout.setControlsVisible(visible);
         }
 
-        // MOD: no switchers refresh here: setQualityInfo refreshes them whenever the tracks change
+        // MOD: setQualityInfo refreshes the switchers whenever the tracks change.
+        // Here only a new controls row view (first show, recycled row) still needs one.
+        if (visible && isSwitcherViewNew()) {
+            refreshSwitchers();
+        }
 
         animateControlsEntrance(visible, animate);
     }
@@ -371,6 +381,16 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
             view.removeCallbacks(mRefreshSwitchers);
             view.post(mRefreshSwitchers);
         }
+    }
+
+    private View findSwitcherView() {
+        View root = getView();
+        return root != null ? root.findViewById(R.id.quality_switcher) : null;
+    }
+
+    private boolean isSwitcherViewNew() {
+        View switcher = findSwitcherView();
+        return switcher != null && switcher != mRefreshedSwitcher;
     }
 
     @Override
@@ -970,9 +990,11 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
     private String mScrimTintUrl;
     private int mScrimTintColor;
     private PlayerSwitchersController mSwitchers;
+    private View mRefreshedSwitcher; // R.id.quality_switcher the last refresh filled
     private final Runnable mRefreshSwitchers = () -> {
         if (mSwitchers != null) {
             mSwitchers.refresh();
+            mRefreshedSwitcher = findSwitcherView();
         }
     };
     // MOD: YouTube TV like controls

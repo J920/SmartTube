@@ -36,11 +36,10 @@ public class SurfacePlaybackFragment extends PlaybackSupportFragment {
     // The player panels (comments, settings) take the right 37.5% of the screen
     private static final float FIT_PANEL_FRACTION = 0.375f;
     private VideoFrameMask mFrameMask;
+    // Not 0 while the video sits next to the panel. Switched at once: resizing the video surface every frame is too heavy for TV hardware
     private int mFitGravity;
     private int mZoomPercents = 100;
     private int mNormalZoom = 100;
-    // The video sits next to the panel. Switched at once: resizing the video surface every frame is too heavy for TV hardware
-    private boolean mFitted;
 
     @Override
     public View onCreateView(
@@ -250,30 +249,13 @@ public class SurfacePlaybackFragment extends PlaybackSupportFragment {
         if (fitGravity != 0) {
             // Panel opens: from the full screen video (same place for any gravity) to the framed one
             mFitGravity = fitGravity;
-            ViewUtil.setGravity(mVideoSurfaceRoot, gravity);
-            setFitted(true, null);
         } else {
-            // Panel closes: back to the normal zoom, then the normal gravity
+            // Panel closes: back to the normal zoom and the normal gravity
             mNormalZoom = mZoomPercents;
-            if (mFitGravity != 0) {
-                setFitted(false, () -> {
-                    mFitGravity = 0;
-                    ViewUtil.setGravity(mVideoSurfaceRoot, gravity);
-                    applyFitState();
-                });
-            } else {
-                ViewUtil.setGravity(mVideoSurfaceRoot, gravity);
-                applyFitState();
-            }
+            mFitGravity = 0;
         }
-    }
-
-    private void setFitted(boolean fitted, Runnable onEnd) {
-        mFitted = fitted;
+        ViewUtil.setGravity(mVideoSurfaceRoot, gravity);
         applyFitState();
-        if (onEnd != null) {
-            onEnd.run();
-        }
     }
 
     /**
@@ -283,7 +265,7 @@ public class SurfacePlaybackFragment extends PlaybackSupportFragment {
         if (mVideoSurfaceRoot == null) {
             return;
         }
-        boolean fitted = mFitGravity != 0 && mFitted;
+        boolean fitted = mFitGravity != 0;
         // The normal zoom may be "auto" (0 or less): that is 100% on screen
         int zoom = fitted ? fitZoom(mNormalZoom > 0 ? mNormalZoom : 100) : mNormalZoom;
         int margin = fitted ? fitMargin() : 0;
