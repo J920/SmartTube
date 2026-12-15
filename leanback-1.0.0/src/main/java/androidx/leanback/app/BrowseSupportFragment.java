@@ -788,7 +788,7 @@ public class BrowseSupportFragment extends BaseSupportFragment {
         mBrandColorSet = true;
 
         if (mHeadersSupportFragment != null) {
-            mHeadersSupportFragment.setBackgroundColor(mBrandColor);
+            mHeadersSupportFragment.setBackgroundColor(getHeadersPanelColor(isShowingHeaders()));
         }
     }
 
@@ -1352,7 +1352,7 @@ public class BrowseSupportFragment extends BaseSupportFragment {
         }
 
         if (mBrandColorSet) {
-            mHeadersSupportFragment.setBackgroundColor(mBrandColor);
+            mHeadersSupportFragment.setBackgroundColor(getHeadersPanelColor(isShowingHeaders()));
         }
 
         mSceneWithHeaders = TransitionHelper.createScene(mBrowseFrame, new Runnable() {
@@ -1535,15 +1535,31 @@ public class BrowseSupportFragment extends BaseSupportFragment {
     private int mHeadersPanelColor;
 
     /**
-     * MOD: the expanded rail is a panel of its own color, the collapsed rail blends with the page.
+     * MOD: color of the rail panel. The collapsed rail is the page color, slightly see-through so that the cards
+     * scrolled under it still show a little. The expanded rail has a color of its own.
      */
-    private void animateHeadersPanelColor(boolean expanded) {
+    private int getHeadersPanelColor(boolean expanded) {
+        if (mHeadersRailWidth <= 0 || getContext() == null) {
+            return mBrandColor;
+        }
         int expandedColor = ContextCompat.getColor(getContext(), R.color.lb_browse_headers_rail_expanded_color);
-        if (Color.alpha(expandedColor) == 0 || mHeadersSupportFragment == null) {
+        if (expanded && Color.alpha(expandedColor) != 0) {
+            return expandedColor;
+        }
+        int alpha = Math.min(Color.alpha(mBrandColor),
+                getResources().getInteger(R.integer.lb_browse_headers_rail_collapsed_alpha));
+        return (mBrandColor & 0x00FFFFFF) | (alpha << 24);
+    }
+
+    private void animateHeadersPanelColor(boolean expanded) {
+        if (mHeadersSupportFragment == null) {
             return;
         }
-        int from = mHeadersPanelColor != 0 ? mHeadersPanelColor : getBrandColor();
-        int to = expanded ? expandedColor : getBrandColor();
+        int from = mHeadersPanelColor != 0 ? mHeadersPanelColor : getHeadersPanelColor(!expanded);
+        int to = getHeadersPanelColor(expanded);
+        if (from == to) {
+            return;
+        }
         if (mHeadersPanelAnimator != null) {
             mHeadersPanelAnimator.cancel();
         }

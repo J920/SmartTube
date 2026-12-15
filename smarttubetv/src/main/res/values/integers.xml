@@ -7,4 +7,6 @@
     <integer name="lb_browse_headers_transition_delay">0</integer>
     <!-- Cross fade of the rail item pill -->
     <integer name="rail_item_fade_duration">120</integer>
+    <!-- Collapsed rail over the scrolled cards: measured on the live app (about 95% opaque) -->
+    <integer name="lb_browse_headers_rail_collapsed_alpha">242</integer>
 </resources>

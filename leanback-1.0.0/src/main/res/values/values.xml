@@ -898,6 +898,8 @@
     <item name="transitionPosition" type="id"/>
     <integer name="lb_browse_headers_transition_delay">150</integer>
     <integer name="lb_browse_headers_transition_duration">250</integer>
+    <!-- MOD: opacity (0-255) of the collapsed rail over the content scrolled under it -->
+    <integer name="lb_browse_headers_rail_collapsed_alpha">255</integer>
     <integer name="lb_browse_rows_anim_duration">250</integer>
     <integer name="lb_card_activated_animation_duration">150</integer>
     <integer name="lb_card_selected_animation_delay">400</integer>
