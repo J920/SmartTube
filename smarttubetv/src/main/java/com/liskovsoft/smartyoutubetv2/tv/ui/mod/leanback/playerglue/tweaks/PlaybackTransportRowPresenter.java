@@ -50,6 +50,7 @@ import com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.playerglue.tweaks.Contr
 import com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.playerglue.tweaks.ControlBarPresenter.OnControlSelectedListener;
 import com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.playerglue.seekpreview.ThumbsBar;
 import com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.widget.OnActionLongClickedListener;
+import com.liskovsoft.smartyoutubetv2.tv.util.ViewUtil;
 
 import java.lang.ref.WeakReference;
 import java.util.Arrays;
@@ -1039,6 +1040,10 @@ public class PlaybackTransportRowPresenter extends PlaybackRowPresenter {
     protected RowPresenter.ViewHolder createRowViewHolder(ViewGroup parent) {
         View v = LayoutInflater.from(parent.getContext()).inflate(
                 com.liskovsoft.smartyoutubetv2.tv.R.layout.lb_playback_transport_controls_row, parent, false);
+        // MOD: YouTube TV like player: the scrim also carries the light dim over the video (the player has no dim layer)
+        if (ViewUtil.isCardFocusRingEnabled(parent.getContext())) {
+            v.setBackgroundResource(com.liskovsoft.smartyoutubetv2.tv.R.drawable.player_controls_scrim_yt);
+        }
         ViewHolder vh = new ViewHolder(v, mDescriptionPresenter);
         initRow(vh);
         return vh;

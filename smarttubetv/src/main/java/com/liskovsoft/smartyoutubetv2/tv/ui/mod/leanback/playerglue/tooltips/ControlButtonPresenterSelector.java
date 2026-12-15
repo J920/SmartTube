@@ -22,11 +22,11 @@ import android.widget.ImageView;
 import android.widget.TextView;
 import androidx.core.content.ContextCompat;
 import androidx.core.widget.ImageViewCompat;
-import androidx.leanback.R;
 import androidx.leanback.widget.Action;
 import androidx.leanback.widget.PlaybackControlsRow;
 import androidx.leanback.widget.Presenter;
 import androidx.leanback.widget.PresenterSelector;
+import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.liskovsoft.smartyoutubetv2.tv.ui.playback.actions.PaddingAction;
 import com.liskovsoft.smartyoutubetv2.tv.ui.playback.actions.TwoStateAction;
 
@@ -37,9 +37,9 @@ import com.liskovsoft.smartyoutubetv2.tv.ui.playback.actions.TwoStateAction;
  */
 public class ControlButtonPresenterSelector extends PresenterSelector {
     private final ControlButtonPresenter mPrimaryPresenter =
-            new ControlButtonPresenter(R.layout.lb_control_button_primary);
+            new ControlButtonPresenter(androidx.leanback.R.layout.lb_control_button_primary);
     private final ControlButtonPresenter mSecondaryPresenter =
-            new ControlButtonPresenter(R.layout.lb_control_button_secondary);
+            new ControlButtonPresenter(androidx.leanback.R.layout.lb_control_button_secondary);
     private final Presenter[] mPresenters = new Presenter[]{mPrimaryPresenter};
 
     public ControlButtonPresenterSelector(boolean tooltipsEnabled) {
@@ -77,18 +77,34 @@ public class ControlButtonPresenterSelector extends PresenterSelector {
         ImageView mIcon;
         TextView mLabel;
         View mFocusableView;
+        // MOD: the inflated sizes, restored when the button is bound to another action
+        final int mOrigHeight;
+        final int mOrigMinWidth;
+        final int mOrigIconSize;
+        final int mOrigPaddingH;
 
         public ActionViewHolder(View view) {
             super(view);
-            mIcon = (ImageView) view.findViewById(R.id.icon);
-            mLabel = (TextView) view.findViewById(R.id.label);
-            mFocusableView = view.findViewById(R.id.button);
+            mIcon = (ImageView) view.findViewById(androidx.leanback.R.id.icon);
+            mLabel = (TextView) view.findViewById(androidx.leanback.R.id.label);
+            mFocusableView = view.findViewById(androidx.leanback.R.id.button);
+            ViewGroup.LayoutParams lp = view.getLayoutParams();
+            ViewGroup.LayoutParams iconLp = mIcon.getLayoutParams();
+            mOrigHeight = lp != null ? lp.height : 0;
+            mOrigMinWidth = view.getMinimumWidth();
+            mOrigIconSize = iconLp != null ? iconLp.width : 0;
+            mOrigPaddingH = view.getPaddingStart();
         }
     }
 
     public static class ControlButtonPresenter extends Presenter {
         private int mLayoutResourceId;
         private boolean tooltipsEnabled;
+        // MOD: resolved once (see resolveSizes), not on every bind
+        private int mPlayButtonSize;
+        private int mPlayIconSize;
+        private int mPillPadding;
+        private int mAvatarPadding;
 
         ControlButtonPresenter(int layoutResourceId) {
             mLayoutResourceId = layoutResourceId;
@@ -96,9 +112,20 @@ public class ControlButtonPresenterSelector extends PresenterSelector {
 
         @Override
         public ViewHolder onCreateViewHolder(ViewGroup parent) {
+            resolveSizes(parent.getResources());
             View v = LayoutInflater.from(parent.getContext())
                     .inflate(mLayoutResourceId, parent, false);
             return new ActionViewHolder(v);
+        }
+
+        private void resolveSizes(android.content.res.Resources res) {
+            if (mPlayButtonSize != 0) {
+                return;
+            }
+            mPlayButtonSize = res.getDimensionPixelSize(R.dimen.player_play_button_size);
+            mPlayIconSize = res.getDimensionPixelSize(R.dimen.player_play_icon_size);
+            mPillPadding = res.getDimensionPixelSize(R.dimen.player_button_pill_padding);
+            mAvatarPadding = res.getDimensionPixelSize(R.dimen.player_button_avatar_padding);
         }
 
         // Used inside: com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.playerglue.tweaks.ControlBarPresenter.ViewHolder.bindControlToAction()
@@ -129,20 +156,20 @@ public class ControlButtonPresenterSelector extends PresenterSelector {
             }
             if (pillText != null || action.getIcon() == null) {
                 vh.mIcon.setVisibility(View.GONE);
-                setHorizontalPadding(vh.view, com.liskovsoft.smartyoutubetv2.tv.R.dimen.player_button_pill_padding);
+                setHorizontalPadding(vh.view, mPillPadding);
             } else {
                 vh.mIcon.setVisibility(View.VISIBLE);
-                restoreHorizontalPadding(vh.view);
+                setHorizontalPadding(vh.view, vh.mOrigPaddingH);
             }
 
             // MOD: the channel avatar keeps its colors and fills the circle, app icons follow the focus state
             boolean isAvatar = action instanceof PaddingAction && ((PaddingAction) action).getPadding() > 0;
             ImageViewCompat.setImageTintList(vh.mIcon, isAvatar ? null :
-                    ContextCompat.getColorStateList(vh.view.getContext(), com.liskovsoft.smartyoutubetv2.tv.R.color.player_button_content));
+                    ContextCompat.getColorStateList(vh.view.getContext(), R.color.player_button_content));
             setIconSize(vh, isAvatar);
             setPlayButtonSize(vh, action instanceof PlaybackControlsRow.PlayPauseAction);
             if (isAvatar) {
-                setHorizontalPadding(vh.view, com.liskovsoft.smartyoutubetv2.tv.R.dimen.player_button_avatar_padding);
+                setHorizontalPadding(vh.view, mAvatarPadding);
             }
             CharSequence contentDescription = TextUtils.isEmpty(action.getLabel2())
                     ? action.getLabel1() : action.getLabel2();
@@ -163,13 +190,13 @@ public class ControlButtonPresenterSelector extends PresenterSelector {
          */
         private static CharSequence getPillText(View view, Action action) {
             int id = (int) action.getId();
-            if (id == com.liskovsoft.smartyoutubetv2.tv.R.id.action_info) {
-                return view.getContext().getString(com.liskovsoft.smartyoutubetv2.tv.R.string.player_description);
+            if (id == R.id.action_info) {
+                return view.getContext().getString(R.string.player_description);
             }
-            if (id == com.liskovsoft.smartyoutubetv2.tv.R.id.action_subscribe && action instanceof PlaybackControlsRow.MultiAction) {
+            if (id == R.id.action_subscribe && action instanceof PlaybackControlsRow.MultiAction) {
                 boolean subscribed = ((PlaybackControlsRow.MultiAction) action).getIndex() == TwoStateAction.INDEX_ON;
                 return view.getContext().getString(subscribed ?
-                        com.liskovsoft.smartyoutubetv2.tv.R.string.player_subscribed : com.liskovsoft.smartyoutubetv2.tv.R.string.player_subscribe);
+                        R.string.player_subscribed : R.string.player_subscribe);
             }
             return null;
         }
@@ -177,18 +204,13 @@ public class ControlButtonPresenterSelector extends PresenterSelector {
         /**
          * MOD: YouTube TV like play/pause: larger than the other buttons.
          */
-        private static void setPlayButtonSize(ActionViewHolder vh, boolean isPlay) {
+        private void setPlayButtonSize(ActionViewHolder vh, boolean isPlay) {
             ViewGroup.LayoutParams lp = vh.view.getLayoutParams();
             if (lp == null) {
                 return;
             }
-            if (vh.view.getTag(com.liskovsoft.smartyoutubetv2.tv.R.id.label) == null) {
-                vh.view.setTag(com.liskovsoft.smartyoutubetv2.tv.R.id.label, new int[] {lp.height, vh.view.getMinimumWidth()});
-            }
-            int[] original = (int[]) vh.view.getTag(com.liskovsoft.smartyoutubetv2.tv.R.id.label);
-            android.content.res.Resources res = vh.view.getResources();
-            int size = isPlay ? res.getDimensionPixelSize(com.liskovsoft.smartyoutubetv2.tv.R.dimen.player_play_button_size) : original[0];
-            int minWidth = isPlay ? size : original[1];
+            int size = isPlay ? mPlayButtonSize : vh.mOrigHeight;
+            int minWidth = isPlay ? size : vh.mOrigMinWidth;
             if (lp.height != size) {
                 lp.height = size;
                 vh.view.setLayoutParams(lp);
@@ -196,26 +218,20 @@ public class ControlButtonPresenterSelector extends PresenterSelector {
             vh.view.setMinimumWidth(minWidth);
             if (isPlay) {
                 ViewGroup.LayoutParams iconLp = vh.mIcon.getLayoutParams();
-                int iconSize = res.getDimensionPixelSize(com.liskovsoft.smartyoutubetv2.tv.R.dimen.player_play_icon_size);
-                if (iconLp != null && iconLp.width != iconSize) {
-                    iconLp.width = iconSize;
-                    iconLp.height = iconSize;
+                if (iconLp != null && iconLp.width != mPlayIconSize) {
+                    iconLp.width = mPlayIconSize;
+                    iconLp.height = mPlayIconSize;
                     vh.mIcon.setLayoutParams(iconLp);
                 }
             }
         }
 
-        private static void setIconSize(ActionViewHolder vh, boolean isAvatar) {
+        private void setIconSize(ActionViewHolder vh, boolean isAvatar) {
             ViewGroup.LayoutParams lp = vh.mIcon.getLayoutParams();
             if (lp == null) {
                 return;
             }
-            if (vh.mIcon.getTag(com.liskovsoft.smartyoutubetv2.tv.R.id.icon) == null) {
-                vh.mIcon.setTag(com.liskovsoft.smartyoutubetv2.tv.R.id.icon, lp.width);
-            }
-            int size = isAvatar ?
-                    vh.view.getMinimumWidth() - 2 * vh.view.getResources().getDimensionPixelSize(com.liskovsoft.smartyoutubetv2.tv.R.dimen.player_button_avatar_padding) :
-                    (Integer) vh.mIcon.getTag(com.liskovsoft.smartyoutubetv2.tv.R.id.icon);
+            int size = isAvatar ? vh.view.getMinimumWidth() - 2 * mAvatarPadding : vh.mOrigIconSize;
             if (size > 0 && lp.width != size) {
                 lp.width = size;
                 lp.height = size;
@@ -226,19 +242,7 @@ public class ControlButtonPresenterSelector extends PresenterSelector {
             }
         }
 
-        private static void restoreHorizontalPadding(View view) {
-            Object original = view.getTag(com.liskovsoft.smartyoutubetv2.tv.R.id.button);
-            if (original instanceof Integer) {
-                int padding = (Integer) original;
-                view.setPaddingRelative(padding, view.getPaddingTop(), padding, view.getPaddingBottom());
-            }
-        }
-
-        private static void setHorizontalPadding(View view, int dimenId) {
-            if (view.getTag(com.liskovsoft.smartyoutubetv2.tv.R.id.button) == null) {
-                view.setTag(com.liskovsoft.smartyoutubetv2.tv.R.id.button, view.getPaddingStart());
-            }
-            int padding = view.getResources().getDimensionPixelSize(dimenId);
+        private static void setHorizontalPadding(View view, int padding) {
             view.setPaddingRelative(padding, view.getPaddingTop(), padding, view.getPaddingBottom());
         }
 

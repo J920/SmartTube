@@ -680,18 +680,20 @@ public class PlaybackSupportFragment extends Fragment {
     }
 
     /**
+     * MOD: called when the controls overlay starts to show or hide.
+     *
+     * @param animate False when the change is applied at once (no fade), e.g. the fragment is not resumed.
+     */
+    protected void onControlsOverlayVisibilityChanged(boolean visible, boolean animate) {
+        // NOP
+    }
+
+    /**
      * Fade in or fade out rows and background.
      *
      * @param show True to fade in, false to fade out.
      * @param animation True to run animation.
      */
-    /**
-     * MOD: called when the controls overlay starts to show or hide.
-     */
-    protected void onControlsOverlayVisibilityChanged(boolean visible) {
-        // NOP
-    }
-
     void showControlsOverlay(boolean show, boolean animation) {
         if (DEBUG) Log.v(TAG, "showControlsOverlay " + show);
         if (getView() == null) {
@@ -713,7 +715,7 @@ public class PlaybackSupportFragment extends Fragment {
         }
         // StateGraph: 7<->5 4<->3 2->3
         mControlVisible = show;
-        onControlsOverlayVisibilityChanged(show);
+        onControlsOverlayVisibilityChanged(show, animation);
         if (!mControlVisible) {
             // StateGraph 2->3
             stopFadeTimer();

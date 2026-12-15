@@ -2,9 +2,11 @@ package com.liskovsoft.smartyoutubetv2.tv.ui.playback.other;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.graphics.drawable.Drawable;
 import android.view.View;
 
 import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
 import androidx.core.content.ContextCompat;
 
 import com.google.android.exoplayer2.Format;
@@ -47,6 +49,34 @@ public class PlayerSwitchersController {
     private View mRoot;
     private final List<Integer> mQualityKeys = new ArrayList<>();
     private final List<String> mLanguageKeys = new ArrayList<>();
+    private Drawable.ConstantState mLanguageIcon;
+    // MOD: one listener per switcher, not a new one on every refresh
+    private final SegmentedSwitcherView.Listener mQualityListener = new SegmentedSwitcherView.Listener() {
+        @Override
+        public void onOptionClicked(SegmentedSwitcherView v, int index) {
+            if (index >= 0 && index < mQualityKeys.size()) {
+                selectQuality(mQualityKeys.get(index));
+            }
+        }
+
+        @Override
+        public void onShowAllClicked(SegmentedSwitcherView v) {
+            showAllFormats(R.string.switcher_video_quality, mEngine.getVideoFormats());
+        }
+    };
+    private final SegmentedSwitcherView.Listener mLanguageListener = new SegmentedSwitcherView.Listener() {
+        @Override
+        public void onOptionClicked(SegmentedSwitcherView v, int index) {
+            if (index >= 0 && index < mLanguageKeys.size()) {
+                selectLanguage(mLanguageKeys.get(index));
+            }
+        }
+
+        @Override
+        public void onShowAllClicked(SegmentedSwitcherView v) {
+            showAllFormats(R.string.switcher_audio_language, mEngine.getAudioFormats());
+        }
+    };
 
     public PlayerSwitchersController(Context context, PlayerEngine engine) {
         mContext = context.getApplicationContext();
@@ -86,21 +116,10 @@ public class PlayerSwitchersController {
         int currentKey = current != null ? qualityKey(current) : 0;
 
         List<Integer> keys = new ArrayList<>();
-        if (byKey.containsKey(currentKey)) {
-            keys.add(currentKey);
-        }
-        for (String item : loadHistory(KEY_QUALITY_HISTORY)) {
-            int key = parseInt(item);
-            if (keys.size() < MAX_OPTIONS && byKey.containsKey(key) && !keys.contains(key)) {
-                keys.add(key);
-            }
-        }
+        addOptions(keys, Collections.singletonList(currentKey), byKey);
+        addOptions(keys, parseInts(loadHistory(KEY_QUALITY_HISTORY)), byKey);
         // Not enough history yet: the best other resolution
-        for (Integer key : byKey.keySet()) {
-            if (keys.size() < MAX_OPTIONS && !keys.contains(key)) {
-                keys.add(key);
-            }
-        }
+        addOptions(keys, byKey.keySet(), byKey);
 
         if (keys.isEmpty()) {
             view.setVisibility(View.GONE);
@@ -118,39 +137,8 @@ public class PlayerSwitchersController {
 
         view.setOptions(options, keys.indexOf(currentKey));
         view.setContentDescription(mContext.getString(R.string.switcher_video_quality));
-        view.setListener(new SegmentedSwitcherView.Listener() {
-            @Override
-            public void onOptionClicked(SegmentedSwitcherView v, int index) {
-                if (index >= 0 && index < mQualityKeys.size()) {
-                    selectQuality(mQualityKeys.get(index));
-                }
-            }
-
-            @Override
-            public void onShowAllClicked(SegmentedSwitcherView v) {
-                showAllQualities();
-            }
-        });
+        view.setListener(mQualityListener);
         view.setVisibility(View.VISIBLE);
-    }
-
-    /**
-     * Every video format of the video, the same list as in the player's quality settings.
-     */
-    private void showAllQualities() {
-        List<FormatItem> formats = mEngine.getVideoFormats();
-        if (formats == null || formats.isEmpty()) {
-            return;
-        }
-
-        AppDialogPresenter dialog = AppDialogPresenter.instance(mContext);
-        String title = mContext.getString(R.string.switcher_video_quality);
-        dialog.appendRadioCategory(title, UiOptionItem.from(formats, option -> {
-            applyVideoFormat(UiOptionItem.toFormat(option));
-            dialog.closeDialog();
-        }, mContext.getString(R.string.option_disabled)));
-        fitVideoIntoDialog();
-        dialog.showDialog(title);
     }
 
     private void selectQuality(int key) {
@@ -174,13 +162,8 @@ public class PlayerSwitchersController {
         }
 
         mEngine.setFormat(format);
-        PlayerData playerData = PlayerData.instance(mContext);
         // Same as the quality dialog: a preset keeps the choice for this video only
-        if (!playerData.getFormat(FormatItem.TYPE_VIDEO).isPreset()) {
-            playerData.setFormat(format);
-        } else {
-            playerData.setTempVideoFormat(format);
-        }
+        HQDialogController.persistFormat(PlayerData.instance(mContext), format);
 
         if (format.getHeight() > 0) {
             pushHistory(KEY_QUALITY_HISTORY, String.valueOf(qualityKey(format)));
@@ -258,25 +241,11 @@ public class PlayerSwitchersController {
         }
 
         List<String> keys = new ArrayList<>();
-        if (currentLanguage != null && byLanguage.containsKey(currentLanguage)) {
-            keys.add(currentLanguage);
-        }
-        for (String language : loadHistory(KEY_LANGUAGE_HISTORY)) {
-            if (keys.size() < MAX_OPTIONS && byLanguage.containsKey(language) && !keys.contains(language)) {
-                keys.add(language);
-            }
-        }
+        addOptions(keys, Collections.singletonList(currentLanguage), byLanguage);
+        addOptions(keys, loadHistory(KEY_LANGUAGE_HISTORY), byLanguage);
         // Not enough history yet: the original track first, then the others
-        for (Map.Entry<String, List<FormatItem>> entry : byLanguage.entrySet()) {
-            if (keys.size() < MAX_OPTIONS && !keys.contains(entry.getKey()) && isOriginal(entry.getValue())) {
-                keys.add(entry.getKey());
-            }
-        }
-        for (String language : byLanguage.keySet()) {
-            if (keys.size() < MAX_OPTIONS && !keys.contains(language)) {
-                keys.add(language);
-            }
-        }
+        addOptions(keys, originalLanguages(byLanguage), byLanguage);
+        addOptions(keys, byLanguage.keySet(), byLanguage);
 
         // Stable order: as the video lists its tracks
         List<String> ordered = new ArrayList<>();
@@ -290,45 +259,24 @@ public class PlayerSwitchersController {
 
         List<Option> options = new ArrayList<>();
         for (String language : ordered) {
-            options.add(new Option(languageLabel(language, byLanguage.keySet()),
-                    ContextCompat.getDrawable(mContext, R.drawable.switcher_language)));
+            options.add(new Option(languageLabel(language, byLanguage.keySet()), languageIcon()));
         }
 
         view.setOptions(options, currentLanguage != null ? ordered.indexOf(currentLanguage) : -1);
         view.setContentDescription(mContext.getString(R.string.switcher_audio_language));
-        view.setListener(new SegmentedSwitcherView.Listener() {
-            @Override
-            public void onOptionClicked(SegmentedSwitcherView v, int index) {
-                if (index >= 0 && index < mLanguageKeys.size()) {
-                    selectLanguage(mLanguageKeys.get(index));
-                }
-            }
-
-            @Override
-            public void onShowAllClicked(SegmentedSwitcherView v) {
-                showAllLanguages();
-            }
-        });
+        view.setListener(mLanguageListener);
         view.setVisibility(View.VISIBLE);
     }
 
     /**
-     * Every audio format of the video (all languages and bitrates), the same list as in the player's settings.
+     * A new copy of the language icon (the switcher tints each one), from a cached constant state.
      */
-    private void showAllLanguages() {
-        List<FormatItem> formats = mEngine.getAudioFormats();
-        if (formats == null || formats.isEmpty()) {
-            return;
+    private Drawable languageIcon() {
+        if (mLanguageIcon == null) {
+            Drawable icon = ContextCompat.getDrawable(mContext, R.drawable.switcher_language);
+            mLanguageIcon = icon != null ? icon.getConstantState() : null;
         }
-
-        AppDialogPresenter dialog = AppDialogPresenter.instance(mContext);
-        String title = mContext.getString(R.string.switcher_audio_language);
-        dialog.appendRadioCategory(title, UiOptionItem.from(formats, option -> {
-            applyAudioFormat(UiOptionItem.toFormat(option));
-            dialog.closeDialog();
-        }, mContext.getString(R.string.option_disabled)));
-        fitVideoIntoDialog();
-        dialog.showDialog(title);
+        return mLanguageIcon != null ? mLanguageIcon.newDrawable(mContext.getResources()) : null;
     }
 
     private void selectLanguage(String language) {
@@ -352,7 +300,7 @@ public class PlayerSwitchersController {
             pushHistory(KEY_LANGUAGE_HISTORY, currentLanguage);
         }
         mEngine.setFormat(format);
-        PlayerData.instance(mContext).setFormat(format);
+        HQDialogController.persistFormat(PlayerData.instance(mContext), format);
 
         String language = languageKey(format.getLanguage());
         if (language != null) {
@@ -382,6 +330,16 @@ public class PlayerSwitchersController {
         }
 
         return groups;
+    }
+
+    private static List<String> originalLanguages(Map<String, List<FormatItem>> byLanguage) {
+        List<String> result = new ArrayList<>();
+        for (Map.Entry<String, List<FormatItem>> entry : byLanguage.entrySet()) {
+            if (isOriginal(entry.getValue())) {
+                result.add(entry.getKey());
+            }
+        }
+        return result;
     }
 
     private static boolean isOriginal(List<FormatItem> formats) {
@@ -429,6 +387,43 @@ public class PlayerSwitchersController {
     }
 
     // Shared
+
+    /**
+     * Every video or audio format of the video, the same list as in the player's settings.
+     */
+    private void showAllFormats(@StringRes int titleId, @Nullable List<FormatItem> formats) {
+        if (formats == null || formats.isEmpty()) {
+            return;
+        }
+
+        AppDialogPresenter dialog = AppDialogPresenter.instance(mContext);
+        String title = mContext.getString(titleId);
+        dialog.appendRadioCategory(title, UiOptionItem.from(formats, option -> {
+            FormatItem format = UiOptionItem.toFormat(option);
+            if (format != null && format.getType() == FormatItem.TYPE_VIDEO) {
+                applyVideoFormat(format);
+            } else {
+                applyAudioFormat(format);
+            }
+            dialog.closeDialog();
+        }, mContext.getString(R.string.option_disabled)));
+        fitVideoIntoDialog();
+        dialog.showDialog(title);
+    }
+
+    /**
+     * Adds the candidates the video has, not added yet, up to {@link #MAX_OPTIONS}.
+     */
+    private static <K> void addOptions(List<K> keys, Iterable<K> candidates, Map<K, ?> available) {
+        for (K key : candidates) {
+            if (keys.size() >= MAX_OPTIONS) {
+                return;
+            }
+            if (available.containsKey(key) && !keys.contains(key)) {
+                keys.add(key);
+            }
+        }
+    }
 
     /**
      * Same as the other player panels: the video shrinks next to the list instead of hiding under it.
@@ -505,11 +500,15 @@ public class PlayerSwitchersController {
         mPrefs.edit().putString(key, value.toString()).apply();
     }
 
-    private static int parseInt(String value) {
-        try {
-            return Integer.parseInt(value);
-        } catch (NumberFormatException e) {
-            return -1;
+    private static List<Integer> parseInts(List<String> values) {
+        List<Integer> result = new ArrayList<>();
+        for (String value : values) {
+            try {
+                result.add(Integer.parseInt(value));
+            } catch (NumberFormatException e) {
+                // skip
+            }
         }
+        return result;
     }
 }

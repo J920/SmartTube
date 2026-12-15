@@ -12,4 +12,9 @@
 
     <!-- MOD: the parent comment drawn above its replies keeps a few lines, the replies get the room -->
     <integer name="comment_parent_max_lines">4</integer>
+    <!-- MOD: player controls show/hide, YouTube TV like timings. Origin: 325, 500, 250, 325 -->
+    <integer name="lb_playback_bg_fade_in_ms">200</integer>
+    <integer name="lb_playback_bg_fade_out_ms">200</integer>
+    <integer name="lb_playback_controls_fade_in_ms">200</integer>
+    <integer name="lb_playback_controls_fade_out_ms">150</integer>
 </resources>

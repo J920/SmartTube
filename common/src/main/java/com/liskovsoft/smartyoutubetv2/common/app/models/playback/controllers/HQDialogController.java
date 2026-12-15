@@ -8,6 +8,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.OptionItem;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.UiOptionItem;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.AppDialogPresenter;
 import com.liskovsoft.smartyoutubetv2.common.exoplayer.selector.FormatItem;
+import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerData;
 import com.liskovsoft.smartyoutubetv2.common.utils.AppDialogUtil;
 
 import java.util.HashSet;
@@ -111,14 +112,17 @@ public class HQDialogController extends BasePlayerController {
     }
 
     private void persistFormat(FormatItem formatItem) {
-        if (formatItem.getType() == FormatItem.TYPE_VIDEO) {
-            if (!getPlayerData().getFormat(FormatItem.TYPE_VIDEO).isPreset()) {
-                getPlayerData().setFormat(formatItem);
-            } else {
-                getPlayerData().setTempVideoFormat(formatItem);
-            }
+        persistFormat(getPlayerData(), formatItem);
+    }
+
+    /**
+     * MOD: shared with the player switchers. An active video preset keeps the choice for the current video only.
+     */
+    public static void persistFormat(PlayerData playerData, FormatItem formatItem) {
+        if (formatItem.getType() == FormatItem.TYPE_VIDEO && playerData.getFormat(FormatItem.TYPE_VIDEO).isPreset()) {
+            playerData.setTempVideoFormat(formatItem);
         } else {
-            getPlayerData().setFormat(formatItem);
+            playerData.setFormat(formatItem);
         }
     }
 

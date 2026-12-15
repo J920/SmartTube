@@ -15,6 +15,7 @@
 <com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.playerglue.tweaks.FullScreenRowLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/controls_scrim_row"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"

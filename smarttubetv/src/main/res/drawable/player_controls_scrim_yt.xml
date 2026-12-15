@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    MOD: YouTube TV like player scrim (YouTube theme): dark behind the title (top) and the controls (bottom).
+    The middle keeps a light dim over the video, so the player needs no separate full screen dim layer.
+    PlaybackFragment tints the bottom color with the colors of the video.
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <gradient
+        android:angle="270"
+        android:type="linear"
+        android:startColor="@color/yt_player_scrim_top"
+        android:centerColor="@color/yt_player_scrim_dim"
+        android:centerY="0.4"
+        android:endColor="@color/yt_player_scrim" />
+</shape>

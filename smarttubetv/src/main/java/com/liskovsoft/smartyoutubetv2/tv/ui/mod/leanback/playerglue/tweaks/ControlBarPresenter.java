@@ -201,20 +201,17 @@ class ControlBarPresenter extends Presenter {
                         break;
                     }
                 }
-                java.util.List<Integer> clusters = new java.util.ArrayList<>();
+                int[] clusters = new int[4];
+                int size = 0;
                 if (settingsStart - end > 1) {
-                    clusters.add(end);
-                    clusters.add(settingsStart);
+                    clusters[size++] = end;
+                    clusters[size++] = settingsStart;
                 }
                 if (count - settingsStart > 1) {
-                    clusters.add(settingsStart);
-                    clusters.add(count);
+                    clusters[size++] = settingsStart;
+                    clusters[size++] = count;
                 }
-                int[] result = new int[clusters.size()];
-                for (int i = 0; i < result.length; i++) {
-                    result[i] = clusters.get(i);
-                }
-                mControlBar.setClusters(result);
+                mControlBar.setClusters(java.util.Arrays.copyOf(clusters, size));
             } else {
                 mControlBar.setGroups(-1, -1, -1, 0);
                 mControlBar.setChildMarginFromCenter(0);

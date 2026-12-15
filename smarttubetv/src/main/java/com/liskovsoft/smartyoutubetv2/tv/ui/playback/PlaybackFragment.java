@@ -1,6 +1,7 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.playback;
 
 import com.liskovsoft.smartyoutubetv2.tv.util.ViewUtil;
+import android.graphics.drawable.GradientDrawable;
 import android.media.session.PlaybackState;
 import android.os.Build.VERSION;
 import android.os.Bundle;
@@ -14,10 +15,14 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewStub;
+import android.view.animation.AccelerateInterpolator;
+import android.view.animation.DecelerateInterpolator;
+import android.view.animation.Interpolator;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
+import androidx.core.view.ViewCompat;
 import androidx.leanback.app.RowsSupportFragment;
 import androidx.leanback.media.PlayerAdapter;
 import androidx.leanback.widget.ArrayObjectAdapter;
@@ -152,6 +157,13 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
             mSelectedVideoId = null;
         }
 
+        // MOD: resolve the theme and the motion values once, not on every controls show/hide
+        mIsYouTubeTheme = ViewUtil.isCardFocusRingEnabled(getContext());
+        mControlsSlideDistance = getResources().getDimension(R.dimen.player_controls_slide_distance);
+        mTitleSlideDistance = getResources().getDimension(R.dimen.player_title_slide_distance);
+        mControlsFadeInMs = getResources().getInteger(R.integer.lb_playback_controls_fade_in_ms);
+        mControlsFadeOutMs = getResources().getInteger(R.integer.lb_playback_controls_fade_out_ms);
+
         initPresenters();
         setupEventListeners();
     }
@@ -192,71 +204,104 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
     }
 
     @Override
-    protected void onControlsOverlayVisibilityChanged(boolean visible) {
-        super.onControlsOverlayVisibilityChanged(visible);
+    public void onDestroyView() {
+        // MOD: a pending switchers refresh is for the view that goes away
+        if (getView() != null) {
+            getView().removeCallbacks(mRefreshSwitchers);
+        }
+
+        super.onDestroyView();
+
+        // MOD: drop the cached views of the controls row
+        mControlsRow = null;
+        mTitleCard = null;
+        mScrimRow = null;
+        mRefreshedSwitcher = null;
+    }
+
+    @Override
+    protected void onControlsOverlayVisibilityChanged(boolean visible, boolean animate) {
+        super.onControlsOverlayVisibilityChanged(visible, animate);
 
         if (mShortsLayout != null) {
             mShortsLayout.setControlsVisible(visible);
         }
 
-        if (visible) {
+        // MOD: setQualityInfo refreshes the switchers whenever the tracks change.
+        // Here only a new controls row view (first show, recycled row) still needs one.
+        if (visible && isSwitcherViewNew()) {
             refreshSwitchers();
         }
 
-        animateControlsEntrance(visible);
+        animateControlsEntrance(visible, animate);
     }
 
     /**
      * MOD: YouTube TV like controls: the bottom controls slide up while they fade in (down while they fade out),
-     * the title drops in a little. Translation only, on hardware layers: cheap on TV hardware.
+     * the title drops in a little. Translation only (a RenderNode property): no layer, no redraw.
+     * Runs along the leanback fade, with the same durations.
      */
-    private void animateControlsEntrance(boolean visible) {
-        View root = getView();
-        if (root == null) {
+    private void animateControlsEntrance(boolean visible, boolean animate) {
+        if (!mIsYouTubeTheme || !findControlsViews()) {
             return;
         }
 
-        applyControlsScrim();
+        slideControl(mControlsRow, visible, mControlsSlideDistance, animate, visible ? DECELERATE : ACCELERATE);
+        slideControl(mTitleCard, visible, -mTitleSlideDistance, animate, DECELERATE);
+    }
 
-        View controls = root.findViewById(R.id.transport_row);
-        View title = root.findViewById(R.id.controls_card);
-        float controlsDistance = getResources().getDimension(R.dimen.player_controls_slide_distance);
-        float titleDistance = getResources().getDimension(R.dimen.player_title_slide_distance);
-
-        if (controls != null) {
-            controls.animate().cancel();
-            if (visible) {
-                controls.setTranslationY(controlsDistance);
-            }
-            controls.animate().translationY(visible ? 0 : controlsDistance)
-                    .setDuration(visible ? 250 : 200)
-                    .setInterpolator(visible ? new android.view.animation.DecelerateInterpolator(2f)
-                            : new android.view.animation.AccelerateInterpolator(1.5f))
-                    .withLayer()
-                    .start();
+    private void slideControl(View view, boolean visible, float distance, boolean animate, Interpolator interpolator) {
+        if (view == null) {
+            return;
         }
 
-        if (title != null) {
-            title.animate().cancel();
-            if (visible) {
-                title.setTranslationY(-titleDistance);
-            }
-            title.animate().translationY(visible ? 0 : -titleDistance)
-                    .setDuration(visible ? 250 : 200)
-                    .setInterpolator(new android.view.animation.DecelerateInterpolator(2f))
-                    .withLayer()
-                    .start();
+        float target = visible ? 0 : distance;
+
+        if (!animate) {
+            view.animate().cancel();
+            view.setTranslationY(target);
+            return;
         }
+
+        if (visible) {
+            view.setTranslationY(distance);
+        }
+        // A new translationY animation replaces the running one but keeps the alpha fade (see syncControlsVisibility)
+        view.animate().translationY(target)
+                .setDuration(visible ? mControlsFadeInMs : mControlsFadeOutMs)
+                .setInterpolator(interpolator)
+                .start();
     }
 
     /**
-     * MOD: YouTube TV like scrim: dark at the top, clear in the middle and tinted with the colors of the video
+     * MOD: the views of the controls row. Looked up again only when the row view is new (e.g. recycled).
+     */
+    private boolean findControlsViews() {
+        if (mTitleCard != null && ViewCompat.isAttachedToWindow(mTitleCard)) {
+            return true;
+        }
+
+        View root = getView();
+        mControlsRow = root != null ? root.findViewById(R.id.transport_row) : null;
+        mTitleCard = root != null ? root.findViewById(R.id.controls_card) : null;
+        mScrimRow = root != null ? root.findViewById(R.id.controls_scrim_row) : null;
+
+        if (mTitleCard == null) {
+            return false;
+        }
+
+        applyControlsScrim(); // new row view
+        return true;
+    }
+
+    /**
+     * MOD: YouTube TV like scrim: dark at the top, lightly dimmed in the middle and tinted with the colors of the video
      * at the bottom (behind the controls).
      */
     private void loadControlsScrimTint(Video video) {
         String url = video != null ? video.getCardImageUrl() : null;
         if (url == null || url.equals(mScrimTintUrl) || getContext() == null
-                || !ViewUtil.isCardFocusRingEnabled(getContext()) || !ViewUtil.isContextAlive(getContext())) {
+                || !mIsYouTubeTheme || !ViewUtil.isContextAlive(getContext())) {
             return;
         }
         mScrimTintUrl = url;
@@ -289,7 +334,9 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
                         float darken = 0.32f;
                         mScrimTintColor = android.graphics.Color.argb(0xE6,
                                 (int) (r / count * darken), (int) (g / count * darken), (int) (b / count * darken));
-                        applyControlsScrim();
+                        if (findControlsViews()) {
+                            applyControlsScrim();
+                        }
                     }
 
                     @Override
@@ -299,36 +346,51 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
                 });
     }
 
+    /**
+     * MOD: tints the bottom of the row scrim (player_controls_scrim_yt) in place. Once per video and row view.
+     */
     private void applyControlsScrim() {
-        View root = getView();
-        View title = root != null ? root.findViewById(R.id.controls_card) : null;
-        if (title == null || mScrimTintColor == 0 || !(title.getParent() instanceof View)
-                || !(title.getParent().getParent() instanceof View)) {
+        if (mScrimTintColor == 0 || mScrimRow == null || getContext() == null
+                || !(mScrimRow.getBackground() instanceof GradientDrawable)) {
             return;
         }
-        View row = (View) title.getParent().getParent();
-        Object applied = row.getTag(R.id.controls_card);
+        Object applied = mScrimRow.getTag(R.id.controls_scrim_row);
         if (applied instanceof Integer && (Integer) applied == mScrimTintColor) {
             return;
         }
-        android.graphics.drawable.GradientDrawable scrim = new android.graphics.drawable.GradientDrawable(
-                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[] {0x99000000, 0x00000000, mScrimTintColor});
-        if (android.os.Build.VERSION.SDK_INT >= 24) {
-            scrim.setGradientCenter(0.5f, 0.4f);
+        GradientDrawable scrim = (GradientDrawable) mScrimRow.getBackground().mutate();
+        int[] colors = {
+                ContextCompat.getColor(getContext(), R.color.yt_player_scrim_top),
+                ContextCompat.getColor(getContext(), R.color.yt_player_scrim_dim),
+                mScrimTintColor
+        };
+        if (VERSION.SDK_INT >= 29) {
+            scrim.setColors(colors, SCRIM_OFFSETS); // explicit offsets: the dim center stays at 40%
+        } else {
+            scrim.setColors(colors); // keeps the offsets of the xml gradient
         }
-        row.setBackground(scrim);
-        row.setTag(R.id.controls_card, mScrimTintColor);
+        mScrimRow.setTag(R.id.controls_scrim_row, mScrimTintColor);
     }
 
+    /**
+     * MOD: bursts of quality changes (adaptive playback) collapse into one refresh.
+     */
     private void refreshSwitchers() {
-        if (mSwitchers != null && getView() != null) {
-            getView().post(() -> {
-                if (mSwitchers != null) {
-                    mSwitchers.refresh();
-                }
-            });
+        View view = getView();
+        if (mSwitchers != null && view != null) {
+            view.removeCallbacks(mRefreshSwitchers);
+            view.post(mRefreshSwitchers);
         }
+    }
+
+    private View findSwitcherView() {
+        View root = getView();
+        return root != null ? root.findViewById(R.id.quality_switcher) : null;
+    }
+
+    private boolean isSwitcherViewNew() {
+        View switcher = findSwitcherView();
+        return switcher != null && switcher != mRefreshedSwitcher;
     }
 
     @Override
@@ -885,7 +947,7 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
         };
         mRowPresenter.enableChildRoundedCorners(getMainUIData().isUiTweakEnabled(MainUIData.UI_TWEAK_ROUNDED_CORNERS));
         // MOD: YouTube TV like cards have no box under the text, so the shadow would show as one
-        mRowPresenter.setShadowEnabled(!ViewUtil.isCardFocusRingEnabled(getContext()));
+        mRowPresenter.setShadowEnabled(!mIsYouTubeTheme);
 
         mCardPresenter = new VideoCardPresenter();
         mShortsPresenter = new ShortsCardPresenter();
@@ -924,11 +986,30 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
         }
     }
 
-    private androidx.leanback.widget.VerticalGridView mControlsVisibilityGrid;
     private ShortsLayout mShortsLayout;
     private String mScrimTintUrl;
     private int mScrimTintColor;
     private PlayerSwitchersController mSwitchers;
+    private View mRefreshedSwitcher; // R.id.quality_switcher the last refresh filled
+    private final Runnable mRefreshSwitchers = () -> {
+        if (mSwitchers != null) {
+            mSwitchers.refresh();
+            mRefreshedSwitcher = findSwitcherView();
+        }
+    };
+    // MOD: YouTube TV like controls
+    private static final Interpolator DECELERATE = new DecelerateInterpolator(2f);
+    private static final Interpolator ACCELERATE = new AccelerateInterpolator(1.5f);
+    // The scrim gradient: dark top, dim middle (at 40%), tinted bottom
+    private static final float[] SCRIM_OFFSETS = {0f, 0.4f, 1f};
+    private boolean mIsYouTubeTheme;
+    private float mControlsSlideDistance;
+    private float mTitleSlideDistance;
+    private int mControlsFadeInMs;
+    private int mControlsFadeOutMs;
+    private View mControlsRow; // R.id.transport_row
+    private View mTitleCard; // R.id.controls_card
+    private View mScrimRow; // R.id.controls_scrim_row
 
     private final class ItemViewSelectedListener implements OnItemViewSelectedListener {
         @Override
@@ -948,38 +1029,23 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
          * and come back with the focus.
          */
         private void syncControlsVisibility() {
-            if (mRowsSupportFragment == null || !ViewUtil.isCardFocusRingEnabled(getContext())) {
+            // onItemSelected also follows the row selection changes made in code (e.g. back to the controls)
+            if (!mIsYouTubeTheme || mRowsSupportFragment == null) {
                 return;
             }
 
             androidx.leanback.widget.VerticalGridView grid = mRowsSupportFragment.getVerticalGridView();
-            if (grid == null) {
-                return;
-            }
-
-            if (grid != mControlsVisibilityGrid) {
-                // Also follow selection changes made in code (e.g. back to the controls)
-                mControlsVisibilityGrid = grid;
-                grid.addOnChildViewHolderSelectedListener(new androidx.leanback.widget.OnChildViewHolderSelectedListener() {
-                    @Override
-                    public void onChildViewHolderSelected(androidx.recyclerview.widget.RecyclerView parent,
-                                                          androidx.recyclerview.widget.RecyclerView.ViewHolder child,
-                                                          int position, int subposition) {
-                        syncControlsVisibility();
-                    }
-                });
-            }
-
-            androidx.recyclerview.widget.RecyclerView.ViewHolder controls = grid.findViewHolderForAdapterPosition(0);
-            View transportRow = controls != null ? controls.itemView.findViewById(R.id.transport_row) : null;
-            if (transportRow == null) {
+            if (grid == null || !findControlsViews() || mControlsRow == null) {
                 return;
             }
 
             float alpha = grid.getSelectedPosition() <= 0 ? 1f : 0f;
-            if (transportRow.getAlpha() != alpha) {
-                transportRow.animate().cancel();
-                transportRow.animate().alpha(alpha).setDuration(150).start();
+            if (mControlsRow.getAlpha() != alpha) {
+                // A new alpha animation replaces the running one but keeps the entrance slide
+                mControlsRow.animate().alpha(alpha)
+                        .setDuration(alpha > 0 ? mControlsFadeInMs : mControlsFadeOutMs)
+                        .setInterpolator(DECELERATE)
+                        .start();
             }
         }
 

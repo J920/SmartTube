@@ -35,4 +35,14 @@ public class FullScreenRowLayout extends LinearLayout {
 
         super.onMeasure(widthMeasureSpec, heightMeasureSpec);
     }
+
+    /**
+     * MOD: leanback fades this full screen row with setAlpha on every frame of the controls show/hide.
+     * Apply the alpha to each child instead of rendering the whole screen into an offscreen buffer first.
+     * The scrim and the buttons barely overlap, so the short fade looks the same (as upstream PlaybackTransportRowView).
+     */
+    @Override
+    public boolean hasOverlappingRendering() {
+        return false;
+    }
 }
