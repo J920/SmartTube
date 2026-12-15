@@ -4,6 +4,7 @@ import android.content.Context;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.StateListDrawable;
+import android.util.SparseIntArray;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -28,10 +29,34 @@ import com.liskovsoft.smartyoutubetv2.tv.util.ViewUtil;
 
 public class IconHeaderItemPresenter extends RowHeaderPresenter {
     private static final String TAG = IconHeaderItemPresenter.class.getSimpleName();
-    private float mUnselectedAlpha;
+    /**
+     * MOD: YouTube TV like rail: section icon (filled, current section) -> outline icon (other sections)
+     */
+    private static final SparseIntArray sRailOutlineIcons = new SparseIntArray();
+    static {
+        sRailOutlineIcons.put(R.drawable.icon_home, R.drawable.rail_outline_home);
+        sRailOutlineIcons.put(R.drawable.icon_shorts, R.drawable.rail_outline_shorts);
+        sRailOutlineIcons.put(R.drawable.icon_trending, R.drawable.rail_outline_trending);
+        sRailOutlineIcons.put(R.drawable.icon_kids_home, R.drawable.rail_outline_kids_home);
+        sRailOutlineIcons.put(R.drawable.icon_sports, R.drawable.rail_outline_sports);
+        sRailOutlineIcons.put(R.drawable.icon_live, R.drawable.rail_outline_live);
+        sRailOutlineIcons.put(R.drawable.icon_playlist, R.drawable.rail_outline_playlist);
+        sRailOutlineIcons.put(R.drawable.icon_gaming, R.drawable.rail_outline_gaming);
+        sRailOutlineIcons.put(R.drawable.icon_news, R.drawable.rail_outline_news);
+        sRailOutlineIcons.put(R.drawable.icon_music, R.drawable.rail_outline_music);
+        sRailOutlineIcons.put(R.drawable.icon_channels, R.drawable.rail_outline_channels);
+        sRailOutlineIcons.put(R.drawable.icon_subscriptions, R.drawable.rail_outline_subscriptions);
+        sRailOutlineIcons.put(R.drawable.icon_history, R.drawable.rail_outline_history);
+        sRailOutlineIcons.put(R.drawable.icon_blocked_channels, R.drawable.rail_outline_blocked_channels);
+        sRailOutlineIcons.put(R.drawable.icon_notification, R.drawable.rail_outline_notification);
+        sRailOutlineIcons.put(R.drawable.icon_queue, R.drawable.rail_outline_queue);
+        sRailOutlineIcons.put(R.drawable.icon_settings, R.drawable.rail_outline_settings);
+        sRailOutlineIcons.put(R.drawable.icon_pin, R.drawable.rail_outline_pin);
+    }
     private final int mResId;
     private final String mIconUrl;
     private Drawable mDefaultIcon;
+    private Drawable.ConstantState mRailIconState; // MOD: the rail icon is built once, then cloned per bind
 
     private final boolean mDividerAbove;
 
@@ -50,14 +75,12 @@ public class IconHeaderItemPresenter extends RowHeaderPresenter {
 
     @Override
     public ViewHolder onCreateViewHolder(ViewGroup viewGroup) {
-        mUnselectedAlpha = viewGroup.getResources()
-                .getFraction(R.fraction.rail_item_unselect_alpha, 1, 1); // MOD: was lb_browse_header_unselect_alpha
         LayoutInflater inflater = (LayoutInflater) viewGroup.getContext()
                 .getSystemService(Context.LAYOUT_INFLATER_SERVICE);
         mDefaultIcon = new ColorDrawable(ContextCompat.getColor(viewGroup.getContext(), R.color.lb_grey));
 
+        // MOD: no unselected alpha: rail items are highlighted with a pill (see onSelectLevelChanged)
         View view = inflater.inflate(R.layout.icon_header_item, null);
-        view.setAlpha(mUnselectedAlpha); // Initialize icons to be at half-opacity.
         // MOD: the focus highlight spans the whole panel (YouTube TV like)
         ViewGroup.MarginLayoutParams lp = new ViewGroup.MarginLayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -99,7 +122,7 @@ public class IconHeaderItemPresenter extends RowHeaderPresenter {
 
                 //ViewUtil.makeMonochrome(iconView);
             } else {
-                Drawable icon = mResId > 0 ? createRailIcon(rootView.getContext(), mResId) : mDefaultIcon;
+                Drawable icon = mResId > 0 ? getRailIcon(rootView.getContext()) : mDefaultIcon;
                 iconView.setImageDrawable(icon);
             }
         }
@@ -110,18 +133,24 @@ public class IconHeaderItemPresenter extends RowHeaderPresenter {
         }
     }
 
+    private Drawable getRailIcon(Context context) {
+        if (mRailIconState == null) {
+            Drawable icon = createRailIcon(context, mResId);
+            if (icon == null || icon.getConstantState() == null) {
+                return icon;
+            }
+            mRailIconState = icon.getConstantState();
+        }
+        // The image view tint mutates its own copy, so sharing the constant state is safe
+        return mRailIconState.newDrawable(context.getResources());
+    }
+
     /**
      * MOD: YouTube TV like rail icon: an outline icon, the filled one for the current section (activated item).
      */
     private static Drawable createRailIcon(Context context, int resId) {
         Drawable filled = ContextCompat.getDrawable(context, resId);
-        int outlineId = 0;
-        try {
-            String name = context.getResources().getResourceEntryName(resId).replaceFirst("^icon_", "");
-            outlineId = context.getResources().getIdentifier("rail_outline_" + name, "drawable", context.getPackageName());
-        } catch (Exception e) {
-            // NOP
-        }
+        int outlineId = sRailOutlineIcons.get(resId);
         if (outlineId == 0 || filled == null) {
             return filled;
         }
@@ -140,10 +169,7 @@ public class IconHeaderItemPresenter extends RowHeaderPresenter {
     // mUnselectAlpha, and also assumes the xml inflation will return a RowHeaderView.
     @Override
     protected void onSelectLevelChanged(RowHeaderPresenter.ViewHolder holder) {
-        // MOD: the current section stays highlighted in the collapsed rail
-        float baseAlpha = holder.view.isActivated() ? 1.0f : mUnselectedAlpha;
-        holder.view.setAlpha(baseAlpha + holder.getSelectLevel() *
-                (1.0f - baseAlpha));
+        // MOD: NOP: rail items keep full opacity, the focus pill and the filled icon show the state
     }
 
     private final RequestListener<Drawable> mErrorListener = new RequestListener<Drawable>() {

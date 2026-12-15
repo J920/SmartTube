@@ -42,6 +42,9 @@ import androidx.leanback.widget.SectionRow;
 import androidx.leanback.widget.VerticalGridView;
 import androidx.recyclerview.widget.RecyclerView;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * An fragment containing a list of row headers. Implementation must support three types of rows:
  * <ul>
@@ -86,6 +89,9 @@ public class HeadersSupportFragment extends BaseRowSupportFragment {
     private boolean mHeadersGone = false;
     private int mBackgroundColor;
     private boolean mBackgroundColorSet;
+    // MOD: rail dimensions are read once in onCreate (some users of them ran on every rail frame)
+    private int mRailWidth;
+    private int mRailScrimWidth;
 
     private static final PresenterSelector sHeaderPresenter = new ClassPresenterSelector()
             .addClassPresenter(DividerRow.class, new DividerPresenter())
@@ -95,7 +101,18 @@ public class HeadersSupportFragment extends BaseRowSupportFragment {
 
     public HeadersSupportFragment() {
         setPresenterSelector(sHeaderPresenter);
-        FocusHighlightHelper.setupHeaderItemFocusHighlight(getBridgeAdapter());
+    }
+
+    @Override
+    public void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        mRailWidth = getResources().getDimensionPixelSize(R.dimen.lb_browse_headers_rail_width);
+        mRailScrimWidth = getResources().getDimensionPixelSize(R.dimen.lb_browse_headers_rail_scrim_width);
+        // MOD: rail items are highlighted with a pill (no zoom, no alpha), so skip the per focus change animator.
+        // Moved from the constructor: the rail check needs the resources.
+        if (!isRailEnabled()) {
+            FocusHighlightHelper.setupHeaderItemFocusHighlight(getBridgeAdapter());
+        }
     }
 
     public void setOnHeaderClickedListener(OnHeaderClickedListener listener) {
@@ -141,15 +158,6 @@ public class HeadersSupportFragment extends BaseRowSupportFragment {
                 continue;
             }
             child.setActivated(activated);
-            if (holder instanceof ItemBridgeAdapter.ViewHolder) {
-                ItemBridgeAdapter.ViewHolder ibvh = (ItemBridgeAdapter.ViewHolder) holder;
-                if (ibvh.getPresenter() instanceof RowHeaderPresenter
-                        && ibvh.getViewHolder() instanceof RowHeaderPresenter.ViewHolder) {
-                    RowHeaderPresenter.ViewHolder rhvh = (RowHeaderPresenter.ViewHolder) ibvh.getViewHolder();
-                    // re-apply the alpha for the new activated state
-                    ((RowHeaderPresenter) ibvh.getPresenter()).setSelectLevel(rhvh, rhvh.getSelectLevel());
-                }
-            }
         }
     }
 
@@ -209,7 +217,18 @@ public class HeadersSupportFragment extends BaseRowSupportFragment {
             }
         }
         updateListViewVisibility();
-        updateRailLabels(false);
+        if (isRailEnabled()) {
+            // MOD: once per view: a re-created view gets its own grid
+            listView.addOnChildAttachStateChangeListener(mRailLabelTracker);
+        }
+        mInTransition = false;
+        updateRailLabels();
+    }
+
+    @Override
+    public void onDestroyView() {
+        super.onDestroyView();
+        mRailLabels.clear();
     }
 
     private void updateListViewVisibility() {
@@ -236,59 +255,62 @@ public class HeadersSupportFragment extends BaseRowSupportFragment {
         }
     }
 
-    private boolean isRailEnabled() {
-        return getContext() != null
-                && getResources().getDimensionPixelSize(R.dimen.lb_browse_headers_rail_width) > 0;
+    /**
+     * MOD: YouTube TV like navigation rail is active (see BrowseSupportFragment)
+     */
+    protected boolean isRailEnabled() {
+        return mRailWidth > 0;
     }
 
     void setHeadersEnabled(boolean enabled) {
         mHeadersEnabled = enabled;
         updateListViewVisibility();
-        updateRailLabels(true);
+        updateRailLabels();
     }
 
     /**
-     * MOD: the collapsed rail shows only the icons. Views tagged "rail_label" fade in when the rail opens.
+     * MOD: the collapsed rail shows only the icons. Views tagged "rail_label" are shown when the rail opens.
+     * No fade animators: the labels show at once when the rail starts to open (the widening rail reveals them)
+     * and hide once it has closed (the narrowing rail hides them), so only the rail width moves meanwhile.
      */
     private static final String RAIL_LABEL_TAG = "rail_label";
-    private static final int RAIL_LABEL_FADE_MS = 150;
-    private boolean mRailLabelListenerAdded;
+    private final List<View> mRailLabels = new ArrayList<>();
+    private boolean mInTransition;
 
-    private void updateRailLabels(boolean animate) {
-        if (!isRailEnabled() || getView() == null) {
-            return;
+    private final RecyclerView.OnChildAttachStateChangeListener mRailLabelTracker =
+            new RecyclerView.OnChildAttachStateChangeListener() {
+        @Override
+        public void onChildViewAttachedToWindow(@NonNull View view) {
+            registerRailLabel(view);
         }
-        if (!mRailLabelListenerAdded && getVerticalGridView() != null) {
-            mRailLabelListenerAdded = true;
-            getVerticalGridView().addOnChildAttachStateChangeListener(new RecyclerView.OnChildAttachStateChangeListener() {
-                @Override
-                public void onChildViewAttachedToWindow(@NonNull View view) {
-                    applyRailLabelAlpha(view, mHeadersEnabled ? 1f : 0f, false);
-                }
 
-                @Override
-                public void onChildViewDetachedFromWindow(@NonNull View view) {
-                    // NOP
-                }
-            });
+        @Override
+        public void onChildViewDetachedFromWindow(@NonNull View view) {
+            View label = view.findViewWithTag(RAIL_LABEL_TAG);
+            if (label != null) {
+                mRailLabels.remove(label);
+            }
         }
-        applyRailLabelAlpha(getView(), mHeadersEnabled ? 1f : 0f, animate);
+    };
+
+    /**
+     * MOD: shows/hides the label of a rail item (the view tagged "rail_label" inside the given item) with the rail.
+     */
+    protected void registerRailLabel(View item) {
+        View label = item.findViewWithTag(RAIL_LABEL_TAG);
+        if (label != null && !mRailLabels.contains(label)) {
+            mRailLabels.add(label);
+            label.setAlpha(mHeadersEnabled ? 1f : 0f);
+        }
     }
 
-    private static void applyRailLabelAlpha(View view, float alpha, boolean animate) {
-        if (RAIL_LABEL_TAG.equals(view.getTag())) {
-            view.animate().cancel();
-            if (animate) {
-                view.animate().alpha(alpha).setDuration(RAIL_LABEL_FADE_MS).start();
-            } else {
-                view.setAlpha(alpha);
-            }
+    private void updateRailLabels() {
+        if (!mHeadersEnabled && mInTransition) {
+            return; // hidden in onTransitionEnd()
         }
-        if (view instanceof ViewGroup) {
-            ViewGroup group = (ViewGroup) view;
-            for (int i = 0; i < group.getChildCount(); i++) {
-                applyRailLabelAlpha(group.getChildAt(i), alpha, animate);
-            }
+        float alpha = mHeadersEnabled ? 1f : 0f;
+        for (View label : mRailLabels) {
+            label.setAlpha(alpha);
         }
     }
 
@@ -352,18 +374,35 @@ public class HeadersSupportFragment extends BaseRowSupportFragment {
     }
 
     /**
+     * MOD: rail open/close: only the panel color changes. One drawable update: no list invalidation, no layout,
+     * and no new shader when only the alpha changes (see RailPanelDrawable).
+     */
+    void setRailPanelColor(int color) {
+        View root = getView();
+        if (root == null || !(root.getBackground() instanceof RailPanelDrawable)) {
+            setBackgroundColor(color);
+            return;
+        }
+        mBackgroundColor = color;
+        ((RailPanelDrawable) root.getBackground()).set(color, mRailScrimWidth, isRtl(root));
+    }
+
+    private static boolean isRtl(View view) {
+        return ViewCompat.getLayoutDirection(view) == ViewCompat.LAYOUT_DIRECTION_RTL;
+    }
+
+    /**
      * MOD: the rail may hold more than the list (e.g. account and search on top), so it is painted as a whole.
      */
     private void updateRailBackground(int backgroundColor) {
         if (isRailEnabled() && getView() != null) {
             // MOD: solid behind the items, then a soft fade over the content (the expanded rail is translucent)
-            int scrimWidth = getResources().getDimensionPixelSize(R.dimen.lb_browse_headers_rail_scrim_width);
-            boolean rtl = ViewCompat.getLayoutDirection(getView()) == ViewCompat.LAYOUT_DIRECTION_RTL;
+            boolean rtl = isRtl(getView());
             Drawable current = getView().getBackground();
             if (current instanceof RailPanelDrawable) {
-                ((RailPanelDrawable) current).set(backgroundColor, scrimWidth, rtl);
+                ((RailPanelDrawable) current).set(backgroundColor, mRailScrimWidth, rtl);
             } else {
-                getView().setBackground(new RailPanelDrawable(backgroundColor, scrimWidth, rtl));
+                getView().setBackground(new RailPanelDrawable(backgroundColor, mRailScrimWidth, rtl));
             }
             if (getVerticalGridView() != null) {
                 getVerticalGridView().setBackgroundColor(Color.TRANSPARENT);
@@ -374,6 +413,8 @@ public class HeadersSupportFragment extends BaseRowSupportFragment {
     /**
      * MOD: rail panel background: a solid part behind the items and a gradient to transparent in the last
      * scrimWidth pixels (mirrored in RTL). Cheap: one rect and one cached shader.
+     * The shader is built from the opaque color and the paints apply the color's alpha, so an alpha-only change
+     * (collapsed vs expanded rail) does not allocate a new shader.
      */
     static class RailPanelDrawable extends Drawable {
         private final android.graphics.Paint mSolid = new android.graphics.Paint();
@@ -381,20 +422,36 @@ public class HeadersSupportFragment extends BaseRowSupportFragment {
         private int mColor;
         private int mScrimWidth;
         private boolean mRtl;
+        private int mAlpha = 255;
 
         RailPanelDrawable(int color, int scrimWidth, boolean rtl) {
-            set(color, scrimWidth, rtl);
-        }
-
-        void set(int color, int scrimWidth, boolean rtl) {
-            boolean shaderChanged = mColor != color || mScrimWidth != scrimWidth || mRtl != rtl;
             mColor = color;
             mScrimWidth = scrimWidth;
             mRtl = rtl;
-            mSolid.setColor(color);
+            updateShader();
+            updatePaintAlpha();
+        }
+
+        void set(int color, int scrimWidth, boolean rtl) {
+            boolean shaderChanged = (mColor | 0xFF000000) != (color | 0xFF000000)
+                    || mScrimWidth != scrimWidth || mRtl != rtl;
+            if (!shaderChanged && mColor == color) {
+                return;
+            }
+            mColor = color;
+            mScrimWidth = scrimWidth;
+            mRtl = rtl;
             if (shaderChanged) {
                 updateShader();
             }
+            updatePaintAlpha();
+        }
+
+        private void updatePaintAlpha() {
+            int alpha = Color.alpha(mColor) * mAlpha / 255;
+            mSolid.setColor(mColor);
+            mSolid.setAlpha(alpha);
+            mFade.setAlpha(alpha);
             invalidateSelf();
         }
 
@@ -413,7 +470,7 @@ public class HeadersSupportFragment extends BaseRowSupportFragment {
             int edge = mRtl ? b.left + mScrimWidth : b.right - mScrimWidth;
             int end = mRtl ? b.left : b.right;
             mFade.setShader(new android.graphics.LinearGradient(edge, 0, end, 0,
-                    mColor, Color.TRANSPARENT, android.graphics.Shader.TileMode.CLAMP));
+                    mColor | 0xFF000000, Color.TRANSPARENT, android.graphics.Shader.TileMode.CLAMP));
         }
 
         @Override
@@ -435,7 +492,16 @@ public class HeadersSupportFragment extends BaseRowSupportFragment {
 
         @Override
         public void setAlpha(int alpha) {
-            // NOP
+            // multiplies the color's own alpha
+            if (mAlpha != alpha) {
+                mAlpha = alpha;
+                updatePaintAlpha();
+            }
+        }
+
+        @Override
+        public int getAlpha() {
+            return mAlpha;
         }
 
         @Override
@@ -471,12 +537,8 @@ public class HeadersSupportFragment extends BaseRowSupportFragment {
     @Override
     public void onTransitionStart() {
         super.onTransitionStart();
-        if (isRailEnabled() && getVerticalGridView() != null) {
-            // MOD: the rail changes its width, so let the items take the new width right away
-            // (a frozen layout would keep the collapsed width until the next layout pass)
-            getVerticalGridView().setLayoutFrozen(false);
-            getVerticalGridView().requestLayout();
-        }
+        // MOD: the list keeps its full width in the rail (the dock clips it), so the frozen layout stays right
+        mInTransition = true;
         if (!mHeadersEnabled) {
             // When enabling headers fragment,  the RowHeaderView gets a focus but
             // isShown() is still false because its parent is INVISIBLE, accessibility
@@ -495,9 +557,8 @@ public class HeadersSupportFragment extends BaseRowSupportFragment {
 
     @Override
     public void onTransitionEnd() {
-        if (isRailEnabled() && getVerticalGridView() != null) {
-            getVerticalGridView().requestLayout(); // MOD: see onTransitionStart()
-        }
+        mInTransition = false;
+        updateRailLabels(); // MOD: hide the labels of the closed rail
         if (mHeadersEnabled) {
             final VerticalGridView listView = getVerticalGridView();
             if (listView != null) {
